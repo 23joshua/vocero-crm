@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { getDb, schema } from "@/lib/db";
 import { apiError } from "@/lib/api";
@@ -60,7 +61,46 @@ function llaveDe(req: Request): string | null {
   return m?.[1] ?? null;
 }
 
+/**
+ * saas-02 — El alcance de UNA organización, puesto por `/api/brains/*`
+ * después de verificar la credencial del cerebro compartido.
+ *
+ * Dentro del alcance, los handlers de `/api/bot/*` corren tal cual pero sobre
+ * esa organización: `requireBotKey` no pide `BOT_API_KEY` (la credencial ya
+ * se verificó) y `resolveInstanceOrg()` devuelve la organización del alcance.
+ * Así `/api/brains/*` no copia la lógica de `/api/bot/*`: lo que cambie allá
+ * llega aquí solo.
+ *
+ * Nadie más lo abre: solo `src/server/brains/puerta.ts`. En globalThis porque
+ * Next puede evaluar este módulo más de una vez y todas las copias deben ver
+ * el mismo alcance.
+ */
+type Alcance = { organizationId: string };
+const globalForAlcance = globalThis as unknown as {
+  __voceroAlcanceCerebro?: AsyncLocalStorage<Alcance>;
+};
+function alcance(): AsyncLocalStorage<Alcance> {
+  if (!globalForAlcance.__voceroAlcanceCerebro) {
+    globalForAlcance.__voceroAlcanceCerebro = new AsyncLocalStorage<Alcance>();
+  }
+  return globalForAlcance.__voceroAlcanceCerebro;
+}
+
+export function comoCerebroDe<T>(organizationId: string, fn: () => Promise<T>): Promise<T> {
+  if (!organizationId) throw new Error("comoCerebroDe(): organizationId vacío");
+  return alcance().run({ organizationId }, fn);
+}
+
 export function requireBotKey(req: Request): Response | null {
+  const enAlcance = alcance().getStore();
+  if (enAlcance) {
+    markBotSeen();
+    // Presupuesto POR organización: con un cubo global, un negocio con mucho
+    // tráfico dejaría sin servicio al cerebro de los demás.
+    const rl = checkRateLimit(`brains-api:${enAlcance.organizationId}`, BOT_API_BUDGET);
+    if (!rl.allowed) return apiError(429, "rate_limited", "Demasiadas solicitudes");
+    return null;
+  }
   // saas-01 — En el SaaS esta superficie no existe: cada ruta actúa sobre
   // `resolveInstanceOrg()`, «la única organización», y con varios negocios
   // eso sería escribir en la bandeja de otro. 404 y no 401, como las
@@ -97,6 +137,9 @@ function validBotKey(provided: string | null): boolean {
 let cachedOrgId: string | null = null;
 
 export async function resolveInstanceOrg(): Promise<string | null> {
+  // saas-02 — Dentro del alcance del cerebro, la organización es la suya.
+  const enAlcance = alcance().getStore();
+  if (enAlcance) return enAlcance.organizationId;
   // saas-01 — Con varios negocios no hay «la organización de la instancia».
   // Falla cerrado: quien la pida no actúa sobre nadie, en vez de actuar sobre
   // el primer negocio que devuelva la base.
