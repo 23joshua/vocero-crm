@@ -47,6 +47,16 @@ export const envSchema = z.object({
   // claude.ai o ChatGPT. Apagada por defecto: sin ella toda esa superficie y
   // Ajustes -> API responden 404. Ej.: API_V1=on
   API_V1: z.string().optional(),
+  // saas-01: varios negocios en una sola instancia. Apagado por defecto: sin
+  // él, «una instancia = un negocio» como siempre. Encendido, el registro
+  // queda abierto (cada alta crea su organización), /api/bot/* responde 404 y
+  // el despacho se firma con BRAIN_DEPLOYMENT_SECRET. Ej.: SAAS=on
+  SAAS: z.string().optional(),
+  // saas-01: secreto del despliegue del cerebro compartido (Nea en modo
+  // multi-organización). Firma el despacho y de él se deriva la credencial de
+  // cada organización (src/server/brains/credencial.ts). Mínimo 32
+  // caracteres; más corto cuenta como ausente. Solo se usa con SAAS=on.
+  BRAIN_DEPLOYMENT_SECRET: z.string().optional(),
   // 015: bases de los conectores. Solo se sobreescriben para apuntar a los
   // mocks en el self-test; en producción se usan las reales.
   ZOOM_BASE_URL: z.string().url().default("https://api.zoom.us/v2"),

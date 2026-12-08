@@ -12,6 +12,8 @@
  * quien instala, no un tercero, y lo normal es la dirección interna del
  * contenedor del cerebro (`http://nea:8000/vocero/dispatch`).
  */
+import { leerSecretoDespliegue } from "@/server/brains/credencial";
+import { saasEnabled } from "@/server/saas/flag";
 
 const MIN_KEY_LENGTH = 16;
 
@@ -47,7 +49,11 @@ export function leerConfigDespacho(env: Entorno = process.env): ConfigDespacho {
     return { active: false, host: target.host, problem: "url" };
   }
 
-  const secret = env.BOT_API_KEY;
+  // saas-01 — En el SaaS el despacho va al cerebro COMPARTIDO y se firma con
+  // el secreto del despliegue: el mismo con el que el cerebro verifica a todas
+  // las organizaciones. `BOT_API_KEY` ahí no significa nada (`/api/bot/*` no
+  // existe en ese modo).
+  const secret = saasEnabled(env) ? leerSecretoDespliegue(env) : env.BOT_API_KEY;
   if (typeof secret !== "string" || secret.length < MIN_KEY_LENGTH) {
     return { active: false, host: target.host, problem: "sin_llave" };
   }

@@ -4,6 +4,7 @@ import type { SessionContext } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { resolveInstanceOrg } from "@/server/bot/auth";
+import { saasEnabled } from "@/server/saas/flag";
 import { accesoPorValor, registrarUsoGrant } from "@/server/oauth/servidor";
 import { rolPuede, rolVigente, type Capacidad } from "./acceso";
 import { apiV1DisabledResponse, apiV1Enabled } from "./flag";
@@ -120,9 +121,15 @@ export async function autenticarLlave(
     return apiError(401, "invalid_key", "Llave o token inválido, caducado o revocado");
   }
 
-  const instancia = await resolveInstanceOrg();
-  if (!instancia || llave.organizationId !== instancia) {
-    return apiError(401, "invalid_key", "Llave o token inválido, caducado o revocado");
+  // saas-01 — En el SaaS la organización es la de la llave, y basta: la llave
+  // se creó dentro de esa organización y abajo se exige que quien la creó
+  // siga en ella. En una instancia de un negocio, además tiene que ser la de
+  // la instancia (una llave de una base copiada de otra no sirve).
+  if (!saasEnabled()) {
+    const instancia = await resolveInstanceOrg();
+    if (!instancia || llave.organizationId !== instancia) {
+      return apiError(401, "invalid_key", "Llave o token inválido, caducado o revocado");
+    }
   }
 
   // Actúa como quien la creó, recortado a los scopes de la llave. Fuera del

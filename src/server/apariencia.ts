@@ -10,6 +10,7 @@ import {
   resolverApariencia,
   type Apariencia,
 } from "@/lib/temas";
+import { saasEnabled } from "@/server/saas/flag";
 
 /**
  * 062 — La apariencia por defecto del negocio vive en `organization.metadata`
@@ -28,6 +29,8 @@ function leerMetadata(metadata: string | null): Record<string, unknown> {
 
 /** La del negocio, o null si nunca se eligió (vale la de Vocero). */
 export async function aparienciaDelNegocio(organizationId?: string | null): Promise<Apariencia | null> {
+  // saas-01 — Sin sesión en el SaaS: la de Vocero, nunca la del primer negocio.
+  if (!organizationId && saasEnabled()) return null;
   const db = getDb();
   const rows = organizationId
     ? await db

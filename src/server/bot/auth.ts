@@ -3,6 +3,7 @@ import { getDb, schema } from "@/lib/db";
 import { apiError } from "@/lib/api";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { markBotSeen } from "@/server/bot/status";
+import { saasEnabled } from "@/server/saas/flag";
 
 /**
  * Autenticación de la API de servicio `/api/bot/*`.
@@ -60,6 +61,11 @@ function llaveDe(req: Request): string | null {
 }
 
 export function requireBotKey(req: Request): Response | null {
+  // saas-01 — En el SaaS esta superficie no existe: cada ruta actúa sobre
+  // `resolveInstanceOrg()`, «la única organización», y con varios negocios
+  // eso sería escribir en la bandeja de otro. 404 y no 401, como las
+  // superficies apagadas por bandera: no hay nada que revelar.
+  if (saasEnabled()) return new Response(null, { status: 404 });
   if (!validBotKey(llaveDe(req))) {
     const ip = clientIp(req.headers);
     const fails = checkRateLimit(`bot-api-fail:${ip}`, BOT_AUTH_FAILURES);
@@ -91,6 +97,10 @@ function validBotKey(provided: string | null): boolean {
 let cachedOrgId: string | null = null;
 
 export async function resolveInstanceOrg(): Promise<string | null> {
+  // saas-01 — Con varios negocios no hay «la organización de la instancia».
+  // Falla cerrado: quien la pida no actúa sobre nadie, en vez de actuar sobre
+  // el primer negocio que devuelva la base.
+  if (saasEnabled()) return null;
   if (cachedOrgId) return cachedOrgId;
   const db = getDb();
   const rows = await db

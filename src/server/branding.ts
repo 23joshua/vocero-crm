@@ -5,6 +5,7 @@ import {
   normalizeBranding,
   type Branding,
 } from "@/lib/branding";
+import { saasEnabled } from "@/server/saas/flag";
 
 /** Marca guardada en organization.metadata (JSON de Better Auth). */
 
@@ -30,6 +31,11 @@ function parseMetadata(metadata: string | null): Record<string, unknown> {
 export async function getBrandingContext(
   organizationId?: string | null
 ): Promise<{ organizationId: string | null; branding: Branding }> {
+  // saas-01 — Sin sesión y con varios negocios no hay «la única organización»:
+  // el login lleva la marca por defecto, nunca la del primer negocio.
+  if (!organizationId && saasEnabled()) {
+    return { organizationId: null, branding: DEFAULT_BRANDING };
+  }
   const db = getDb();
   const rows = organizationId
     ? await db
