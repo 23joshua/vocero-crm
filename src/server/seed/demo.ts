@@ -3,6 +3,7 @@ import type { getDb } from "@/lib/db";
 import { schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { RESPUESTAS_DEMO } from "@/server/quick-replies";
+import { scoped } from "@/lib/db/tenant";
 
 /**
  * Negocio de demostración "Ferretería El Martillo" (FR-075).
@@ -138,10 +139,14 @@ export async function seedDemo(
   const demoPhones = DEMO_CONTACTS.map((c) => c.phone);
 
   // --- Idempotencia: limpiar datos demo previos (orden inverso de FKs) ---
+  // saas-07 — SOLO los de esta organización: buscar solo por teléfono
+  // borraba los contactos demo (y sus conversaciones) de TODOS los negocios.
   const prevContacts = await db
     .select({ id: schema.contact.id })
     .from(schema.contact)
-    .where(inArray(schema.contact.phone, demoPhones));
+    .where(
+      scoped(schema.contact.organizationId, organizationId, inArray(schema.contact.phone, demoPhones))
+    );
   const prevIds = prevContacts.map((c) => c.id);
   if (prevIds.length > 0) {
     const prevConvs = await db
