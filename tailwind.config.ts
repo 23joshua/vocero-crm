@@ -3,7 +3,7 @@ import animate from "tailwindcss-animate";
 
 /**
  * Los nombres semánticos existentes (background, primary, muted…) se remapean
- * a los tokens del sistema de diseño de Vocero (la marca de vocerocrm.com) para
+ * a los tokens del sistema de diseño de Lorho CRM (manual de LORHO CREATE) para
  * que toda la app comparta el tema activo (claro u oscuro, ver globals.css);
  * la escala `brand-*` expone el acento white-label y las escalas de estado
  * exponen la tríada tint/soft/text.
@@ -137,10 +137,12 @@ const config: Config = {
         pop: "var(--shadow-pop)",
         tarjeta: "var(--sombra-tarjeta)",
       },
-      // Las tres voces de la marca (ver src/app/layout.tsx, donde next/font
-      // las descarga en build y las sirve self-hosted, sin CDN en runtime).
+      // Las voces de la marca Lorho (ver src/app/layout.tsx: archivos dentro
+      // del repo servidos con next/font/local, sin CDN en runtime). Sora para
+      // títulos, cifras y la marca (`font-display`); Manrope para la interfaz.
       fontFamily: {
-        sans: ["var(--font-sans)", "Archivo", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        sans: ["var(--font-sans)", "Manrope", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        display: ["var(--font-display)", "Sora", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
         serif: ["var(--font-serif)", "Instrument Serif", "Georgia", "serif"],
         mono: ["var(--font-mono)", "IBM Plex Mono", "ui-monospace", "Cascadia Code", "monospace"],
       },

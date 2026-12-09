@@ -10,7 +10,7 @@ import {
   resolveNavAccentSet,
 } from "@/lib/branding";
 
-const DARK_BG = "#1a2320";
+const DARK_BG = "#1a2442";
 const NAV_BG = "#0b1327";
 
 /** Contraste WCAG entre dos hex, para afirmar sobre legibilidad y no sobre
@@ -63,20 +63,31 @@ describe("white-label: acento", () => {
     expect(lum).toBeLessThan(0xd0);
   });
 
-  it("hex inválido cae al default (el azul Vocero)", () => {
-    expect(resolveAccentSet("rojo")).toEqual(ACCENT_PRESETS["#0d5bff"]!.set);
+  it("hex inválido cae al default (el violeta Lorho)", () => {
+    expect(resolveAccentSet("rojo")).toEqual(ACCENT_PRESETS["#7054c4"]!.set);
   });
 
-  it("el azul Vocero es el default y trae los valores exactos de la landing", () => {
-    expect(DEFAULT_BRANDING.accent).toBe("#0d5bff");
+  it("el violeta Lorho es el default y trae los valores del manual de marca", () => {
+    expect(DEFAULT_BRANDING.accent).toBe("#7054c4");
     expect(resolveAccentSet(DEFAULT_BRANDING.accent)).toEqual({
-      accent: "#0d5bff",
-      hover: "#0a4de6",
-      soft: "#d3e2ff",
-      tint: "#ebf1ff",
-      text: "#0038d8",
+      accent: "#7054c4",
+      hover: "#5e44ad",
+      soft: "#e2dcf5",
+      tint: "#f0ecfb",
+      text: "#4f3a9a",
       fg: "#ffffff",
     });
+  });
+
+  it("la selección (tint) se despega del fondo Nube y la tinta se lee sobre ella", () => {
+    const s = resolveAccentSet(DEFAULT_BRANDING.accent);
+    expect(contrast(s.tint, "#f8f7fc")).toBeGreaterThan(1.03);
+    expect(contrast(s.text, s.tint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(s.fg, s.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("el azul eléctrico de la 2.x sigue como preset", () => {
+    expect(resolveAccentSet("#0d5bff")).toEqual(ACCENT_PRESETS["#0d5bff"]!.set);
   });
 });
 
@@ -95,7 +106,7 @@ describe("white-label: acento en tema oscuro", () => {
     }
   });
 
-  it("el azul Vocero conserva la tinta blanca en oscuro", () => {
+  it("el violeta Lorho conserva la tinta blanca en oscuro", () => {
     expect(resolveAccentSet(DEFAULT_BRANDING.accent, "dark").fg).toBe("#ffffff");
   });
 
@@ -109,7 +120,7 @@ describe("white-label: acento en tema oscuro", () => {
 
   it("hex inválido en oscuro también cae al acento por defecto", () => {
     expect(resolveAccentSet("rojo", "dark")).toEqual(
-      resolveAccentSet("#0d5bff", "dark")
+      resolveAccentSet("#7054c4", "dark")
     );
   });
 
@@ -146,15 +157,15 @@ describe("white-label: barra lateral bicolor (.nav-dark)", () => {
     expect(nav).not.toContain(resolveAccentSet("#3f5972", "light").accent);
   });
 
-  it("con el azul Vocero, la barra se ve como siempre", () => {
-    // La receta de la barra es la de antes: el ítem activo del tema claro no
-    // cambia aunque el tema oscuro de la página sí.
+  it("con el violeta Lorho, la barra usa su receta (contra su propio fondo)", () => {
+    // La receta de la barra no depende del tema oscuro de la página: si este
+    // cambia, el ítem activo de la barra no se mueve.
     expect(resolveNavAccentSet(DEFAULT_BRANDING.accent)).toEqual({
-      accent: "#256bff",
-      hover: "#4883ff",
-      soft: "#122c63",
-      tint: "#0e1e41",
-      text: "#6295ff",
+      accent: "#7e65ca",
+      hover: "#937ed2",
+      soft: "#2b2a55",
+      tint: "#191d3b",
+      text: "#a290d9",
       fg: "#ffffff",
     });
   });
@@ -209,14 +220,14 @@ describe("tema oscuro: las superficies se distinguen", () => {
 });
 
 describe("white-label: normalización", () => {
-  it("nombre vacío o nulo → default 'Vocero'; se recorta a 30", () => {
-    expect(normalizeBranding(null).name).toBe("Vocero");
-    expect(normalizeBranding({ name: "   " }).name).toBe("Vocero");
+  it("nombre vacío o nulo → default 'Lorho CRM'; se recorta a 30", () => {
+    expect(normalizeBranding(null).name).toBe("Lorho CRM");
+    expect(normalizeBranding({ name: "   " }).name).toBe("Lorho CRM");
     expect(normalizeBranding({ name: "x".repeat(50) }).name).toHaveLength(30);
   });
 
   it("acento inválido → default", () => {
-    expect(normalizeBranding({ accent: "azul" }).accent).toBe("#0d5bff");
+    expect(normalizeBranding({ accent: "azul" }).accent).toBe("#7054c4");
     expect(normalizeBranding({ accent: "#3F6B66" }).accent).toBe("#3f6b66");
   });
 });

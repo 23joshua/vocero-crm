@@ -67,7 +67,7 @@ describe("el manifest", () => {
 
 describe("el nombre corto bajo el icono", () => {
   it("cabe en 12 caracteres y prefiere la primera palabra entera", () => {
-    expect(shortAppName("Vocero")).toBe("Vocero");
+    expect(shortAppName("Lorho CRM")).toBe("Lorho CRM");
     expect(shortAppName("Taller Ruiz")).toBe("Taller Ruiz");
     expect(shortAppName("Ferretería El Martillo")).toBe("Ferretería");
     expect(shortAppName("Supercalifragilístico SA")).toBe("Supercalifra");
@@ -101,7 +101,7 @@ describe("la ruta del icono dibuja un PNG del tamaño pedido", () => {
   };
 
   it.each([
-    ["Vocero", 192, "any"],
+    ["Lorho CRM", 192, "any"],
     ["Ferretería El Martillo", 512, "maskable"],
     ["Taller Ruiz", 180, "any"],
   ] as const)("%s · %i · %s", async (name, size, purpose) => {

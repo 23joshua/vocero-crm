@@ -1,11 +1,11 @@
 import type { Branding } from "@/lib/branding";
 import {
-  BRAND_CYAN,
-  BRAND_CYAN_ON_TILE,
-  BRAND_MARK_BODY,
-  BRAND_MARK_STROKE,
-  BRAND_MARK_TAIL,
-  isVoceroName,
+  BRAND_SYMBOL_L,
+  BRAND_SYMBOL_O,
+  LORHO,
+  LORHO_PRODUCT_WORD,
+  LORHO_WORD,
+  isLorhoName,
 } from "@/lib/brand";
 import { faviconHref, faviconInitial } from "@/lib/favicon";
 import { cn } from "@/lib/utils";
@@ -17,42 +17,31 @@ import { cn } from "@/lib/utils";
 export type BrandingMark = Pick<Branding, "name" | "accent" | "favicon">;
 
 /**
- * El trazo de la marca: la "v" caligráfica con remate cian de vocerocrm.com.
- * El cuerpo hereda `currentColor`; píntalo con `text-brand` (o blanco sobre el
- * mosaico) y el remate sigue siendo cian.
+ * El símbolo de Lorho: el monograma "LO" (la L hereda `currentColor`, la O es
+ * turquesa de marca). Es el de la pestaña y el del riel: sale de `lib/brand`.
  */
 export function BrandMark({
   className,
-  cyan = BRAND_CYAN,
+  ring = LORHO.turquesa,
 }: {
   className?: string;
-  cyan?: string;
+  ring?: string;
 }) {
+  const o = BRAND_SYMBOL_O;
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path
-        d={BRAND_MARK_BODY}
-        stroke="currentColor"
-        strokeWidth={BRAND_MARK_STROKE}
-        strokeLinecap="round"
-        fill="none"
-      />
-      <path
-        d={BRAND_MARK_TAIL}
-        stroke={cyan}
-        strokeWidth={BRAND_MARK_STROKE}
-        strokeLinecap="round"
-        fill="none"
-      />
+      <path d={BRAND_SYMBOL_L} fill="currentColor" />
+      <circle cx={o.cx} cy={o.cy} r={o.r} fill="none" stroke={ring} strokeWidth={o.stroke} />
     </svg>
   );
 }
 
 /**
- * Mosaico cuadrado con degradado del acento: es el favicon en grande. Con un
- * logo subido lleva el logo (el MISMO archivo y la MISMA URL versionada que
- * la pestaña, así lo que se sube en Ajustes → Marca se ve en los dos sitios);
- * sin él, la "v" de Vocero o la inicial del nombre white-label.
+ * Mosaico cuadrado: es el favicon en grande. Con un logo subido lleva el logo
+ * (el MISMO archivo y la MISMA URL versionada que la pestaña, así lo que se
+ * sube en Ajustes → Marca se ve en los dos sitios); sin él, el símbolo de
+ * Lorho sobre violeta → navy, o la inicial del nombre white-label sobre el
+ * degradado del acento.
  */
 export function BrandTile({
   branding,
@@ -61,10 +50,12 @@ export function BrandTile({
   branding: BrandingMark;
   className?: string;
 }) {
+  const lorho = !branding.favicon && isLorhoName(branding.name);
   return (
     <span
       className={cn(
-        "brand-tile flex shrink-0 items-center justify-center overflow-hidden text-brand-fg",
+        lorho ? "lorho-tile text-white" : "brand-tile text-brand-fg",
+        "flex shrink-0 items-center justify-center overflow-hidden",
         className
       )}
       aria-hidden
@@ -78,23 +69,25 @@ export function BrandTile({
           alt=""
           className="h-full w-full object-contain"
         />
-      ) : isVoceroName(branding.name) ? (
-        <BrandMark className="h-[64%] w-[64%]" cyan={BRAND_CYAN_ON_TILE} />
+      ) : lorho ? (
+        <BrandMark className="h-[68%] w-[68%]" />
       ) : (
-        <span className="font-bold leading-none">{faviconInitial(branding.name)}</span>
+        <span className="font-display font-bold leading-none">
+          {faviconInitial(branding.name)}
+        </span>
       )}
     </span>
   );
 }
 
-const WORDMARK_SIZE = {
-  md: "text-[21px]",
-  lg: "text-[30px]",
+const WORD_SIZE = {
+  md: "text-[22px]",
+  lg: "text-[58px]",
 } as const;
 
-const MARK_SIZE = {
-  md: "h-[24px] w-[24px]",
-  lg: "h-[34px] w-[34px]",
+const SUB_SIZE = {
+  md: "mt-[3px] text-[8.5px]",
+  lg: "mt-1.5 text-[14px]",
 } as const;
 
 const TILE_SIZE = {
@@ -103,10 +96,60 @@ const TILE_SIZE = {
 } as const;
 
 /**
- * La marca completa, como en la cabecera de la landing: trazo + wordmark
- * "vocero" en minúsculas y bien apretado. Una instancia rebautizada ve en su
- * lugar el mosaico con la inicial y su nombre (white-label). Con logo subido
- * gana el logo, se llame como se llame: quien sube un archivo quiere verlo.
+ * El wordmark "LORHO" + "CRM", reconstruido en texto (nítido a cualquier
+ * tamaño): "LORHO" en Sora ExtraBold y, debajo y a la derecha, "CRM" fino,
+ * en mayúsculas y espaciado. Nunca centrado ni en negrita.
+ *
+ * - `cromatica` (≥ 180 px, login): letras rellenas de filamentos en
+ *   degradado; en tema oscuro pasa sola a la versión inversa (blanca).
+ * - `mono` (espacios chicos, como la barra): monocromática en el acento,
+ *   que el manual pide por debajo de 180 px de ancho.
+ */
+export function LorhoWordmark({
+  size = "md",
+  variant = size === "lg" ? "cromatica" : "mono",
+  className,
+}: {
+  size?: keyof typeof WORD_SIZE;
+  variant?: "cromatica" | "mono";
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn("inline-flex flex-col items-end leading-none", className)}
+      aria-label={`${LORHO_WORD} ${LORHO_PRODUCT_WORD}`}
+      role="img"
+    >
+      <span
+        className={cn(
+          "font-display font-[800] leading-[0.92] tracking-[-0.025em]",
+          WORD_SIZE[size],
+          variant === "cromatica" ? "lorho-wordmark-cromatica" : "text-brand-ink"
+        )}
+        aria-hidden
+      >
+        {LORHO_WORD}
+      </span>
+      <span
+        className={cn(
+          // El espaciado deja un hueco al final de la última letra: el margen
+          // negativo lo devuelve para que "CRM" quede alineado a la derecha.
+          "font-display font-[300] uppercase leading-none tracking-[0.42em] -mr-[0.42em] text-text-2",
+          SUB_SIZE[size]
+        )}
+        aria-hidden
+      >
+        {LORHO_PRODUCT_WORD}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * La marca completa. Con el nombre de Lorho (y sin logo subido), el wordmark
+ * oficial. Una instancia rebautizada ve en su lugar el mosaico con la inicial
+ * y su nombre (white-label). Con logo subido gana el logo, se llame como se
+ * llame: quien sube un archivo quiere verlo.
  */
 export function BrandLogo({
   branding,
@@ -114,21 +157,13 @@ export function BrandLogo({
   className,
 }: {
   branding: BrandingMark;
-  size?: keyof typeof WORDMARK_SIZE;
+  size?: keyof typeof WORD_SIZE;
   className?: string;
 }) {
-  if (isVoceroName(branding.name) && !branding.favicon) {
+  if (isLorhoName(branding.name) && !branding.favicon) {
     return (
-      <span className={cn("flex items-center gap-2 text-foreground", className)}>
-        <BrandMark className={cn("shrink-0 text-brand", MARK_SIZE[size])} />
-        <span
-          className={cn(
-            "font-[800] leading-none tracking-[-0.045em]",
-            WORDMARK_SIZE[size]
-          )}
-        >
-          vocero
-        </span>
+      <span className={cn("flex items-center text-foreground", className)}>
+        <LorhoWordmark size={size} />
       </span>
     );
   }
@@ -137,7 +172,7 @@ export function BrandLogo({
       <BrandTile branding={branding} className={TILE_SIZE[size]} />
       <span
         className={cn(
-          "truncate font-[750] leading-none tracking-tight",
+          "truncate font-display font-[700] leading-none tracking-tight",
           size === "lg" ? "text-[26px]" : "text-[17px]"
         )}
       >

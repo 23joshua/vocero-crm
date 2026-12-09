@@ -45,22 +45,28 @@ export type Branding = {
 };
 
 export const DEFAULT_BRANDING: Branding = {
-  name: "Vocero",
-  // El azul eléctrico de vocerocrm.com: la instancia recién instalada se ve
-  // igual que la landing. Una agencia lo cambia en Configuración → Marca.
-  accent: "#0d5bff",
+  name: "Lorho CRM",
+  // El violeta de LORHO CREATE (manual de marca): la instancia recién
+  // instalada ya lleva la identidad Lorho. Un negocio lo cambia en
+  // Configuración → Marca.
+  accent: "#7054c4",
   currency: DEFAULT_CURRENCY,
   favicon: null,
 };
 
 /**
- * Presets. El primero es la marca Vocero (valores exactos de la landing); los
- * demás son los tonos sobrios del handoff Atlas, que siguen disponibles para
- * quien quiera un CRM más discreto.
+ * Presets. El primero es la marca Lorho (violeta del manual, con sus variantes
+ * ajustadas a mano: el tint se despega del fondo Nube); el azul eléctrico de
+ * la 2.x sigue disponible, y los demás son los tonos sobrios del handoff
+ * Atlas para quien quiera un CRM más discreto.
  */
 export const ACCENT_PRESETS: Record<string, { label: string; set: AccentSet }> = {
+  "#7054c4": {
+    label: "Violeta Lorho",
+    set: { accent: "#7054c4", hover: "#5e44ad", soft: "#e2dcf5", tint: "#f0ecfb", text: "#4f3a9a", fg: "#ffffff" },
+  },
   "#0d5bff": {
-    label: "Azul Vocero",
+    label: "Azul eléctrico",
     set: { accent: "#0d5bff", hover: "#0a4de6", soft: "#d3e2ff", tint: "#ebf1ff", text: "#0038d8", fg: "#ffffff" },
   },
   "#3f5972": {
@@ -132,7 +138,7 @@ function contrast(a: Rgb, b: Rgb): number {
 }
 
 /** Fondo de referencia del tema oscuro (debe seguir a `--bg` de globals.css). */
-const DARK_BG: Rgb = { r: 0x1a, g: 0x23, b: 0x20 };
+const DARK_BG: Rgb = { r: 0x1a, g: 0x24, b: 0x42 };
 
 /**
  * Fondo de referencia de la barra lateral (debe seguir a `--bg` de `.nav-dark`).
@@ -166,7 +172,7 @@ function inkPasses(base: Rgb): boolean {
  */
 type DarkRecipe = { bg: Rgb; minContrast: number; soft: number; tint: number; text: number };
 
-// Página oscura: con 3:1 el azul Vocero conserva la tinta blanca (4.5:1); el
+// Página oscura: con 3:1 el violeta Lorho conserva la tinta blanca (4.5:1); el
 // tint más denso (0.78) hace que la fila seleccionada se vea sin leer el color
 // del texto (≥ 1.25:1 contra el fondo).
 const PAGE_DARK: DarkRecipe = { bg: DARK_BG, minContrast: 3, soft: 0.56, tint: 0.72, text: 0.34 };

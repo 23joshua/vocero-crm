@@ -3,10 +3,13 @@
 @tailwind utilities;
 
 /*
-  Sistema de diseño de Vocero: la misma marca que vocerocrm.com dentro del CRM.
-  Papel frío (#f6f8fc), tinta azul marino, acento azul eléctrico con remate
-  cian, tipografía Archivo para la interfaz, Instrument Serif itálica para los
-  acentos editoriales e IBM Plex Mono para etiquetas y horas.
+  Sistema de diseño de Lorho CRM (identidad de LORHO CREATE): fondo Nube
+  (#f8f7fc), estructura y texto en azul marino Navy (#14213d), violeta
+  (#7054c4) como acento expresivo, turquesa (#29c8aa) como acento activo y
+  coral (#e58c85) solo como acento emocional (nunca en texto pequeño sobre
+  blanco). Proporción orientativa: navy 45 %, nube 30 %, violeta 15 %,
+  turquesa 6 %, coral 4 %. Tipografía: Sora para títulos, cifras y la marca;
+  Manrope para el cuerpo y la interfaz; IBM Plex Mono para etiquetas y horas.
 
   El tema activo se selecciona con `data-theme` en <html> (ver src/lib/theme.ts):
   el servidor lo escribe desde la cookie, así que no hay parpadeo.
@@ -17,56 +20,59 @@
   :root {
     color-scheme: light;
 
-    /* 061 — La familia de la interfaz (ver layout.tsx). 062 la cambia con
-       data-letra. */
-    --font-sans: var(--font-urbanist), var(--font-archivo);
+    /* La familia de la interfaz (ver layout.tsx): Manrope. 062 la cambia con
+       data-letra. Los títulos van en Sora (--font-display) con cualquier
+       letra: es la voz de la marca. */
+    --font-sans: var(--font-manrope), var(--font-urbanist);
+    --font-display: var(--font-sora), var(--font-manrope);
     /* 062 — Tamaño (zoom de la app) y densidad (filas y espacio entre
        tarjetas). Los cambia Ajustes → Apariencia con data-tamano y
        data-densidad. */
     --escala: 1;
     --hueco: 12px;
 
-    /* Neutros: papel frío de la landing */
+    /* Neutros: tarjetas blancas sobre Nube, con un velo violeta muy leve */
     --bg: #ffffff;
-    --bg-subtle: #eef4f0;
-    --bg-panel: #e7efea;
-    --bg-hover: #dfe9e3;
+    --bg-subtle: #f8f7fc;
+    --bg-panel: #f0eef8;
+    --bg-hover: #e9e6f4;
     /* Lo que flota sobre la página: diálogos, cajones, menús. En claro es el
        mismo blanco de siempre; en oscuro se aclara para despegarse. */
     --bg-raised: #ffffff;
-    --text: #141a17;
-    --text-2: #47524d;
-    --text-3: #5f6a65;
-    --text-4: #8a958f;
-    --border: #e1e9e4;
-    --border-strong: #cfdad3;
+    /* Texto largo: Navy sobre fondo claro (regla del manual). */
+    --text: #14213d;
+    --text-2: #3b4563;
+    --text-3: #4f5874;
+    --text-4: #80869e;
+    --border: #e6e3f0;
+    --border-strong: #d2cde3;
     /* Chips dentro de una fila y la fila bajo el cursor. En claro coinciden
        con --bg y --bg-subtle; en oscuro NO: ahí --bg-subtle es más oscuro que
        --bg y un chip con fondo --bg desaparece dentro de la fila. */
     --chip-bg: #ffffff;
-    --row-hover: #eef4f0;
+    --row-hover: #f8f7fc;
     /* 215 — Lo no hábil del calendario de Citas (ver .cal-off). */
-    --cal-off: #eef4f0;
+    --cal-off: #f2f0f9;
 
-    /* Chat: el cliente entra en verde WhatsApp, el CRM contesta en el acento */
-    --chat-bg: #eef4f0;
+    /* Chat: el cliente en Navy, el CRM contesta en tarjeta blanca */
+    --chat-bg: #f3f1f9;
     /* Los dibujos del fondo del chat, a la WhatsApp (ver .thread-bg). El
        tono va dentro del SVG: negro muy tenue en claro, blanco en oscuro.
        Ruta absoluta: dentro de una variable, una relativa se resolvería
        contra la página. */
     --chat-dibujos: url("/fondo-chat/claro.svg");
-    --bubble-in: #151b18;
-    --bubble-in-border: #151b18;
+    --bubble-in: #14213d;
+    --bubble-in-border: #14213d;
     --bubble-out: #ffffff;
-    --bubble-out-border: #d8e2dc;
+    --bubble-out-border: #dcd8ea;
     --bubble-out-text: var(--text);
 
-    /* Acento (default: azul Vocero; el white-label lo sobreescribe) */
-    --accent: #0d5bff;
-    --accent-hover: #0a4de6;
-    --accent-soft: #d3e2ff;
-    --accent-tint: #ebf1ff;
-    --accent-text: #0038d8;
+    /* Acento (default: violeta Lorho; el white-label lo sobreescribe) */
+    --accent: #7054c4;
+    --accent-hover: #5e44ad;
+    --accent-soft: #e2dcf5;
+    --accent-tint: #f0ecfb;
+    --accent-text: #4f3a9a;
     --accent-fg: #ffffff;
     /* El acento como TINTA (una hora, un enlace) y como anillo de foco. En
        claro son el acento mismo; en oscuro, sus variantes aclaradas: el
@@ -76,121 +82,131 @@
     /* Velo translúcido ENCIMA del acento (contadores dentro de un chip). */
     --accent-veil: rgba(255, 255, 255, 0.22);
     /* 039: fondo del fragmento citado dentro de una burbuja (cualquier color). */
-    --quote-bg: rgba(0, 0, 0, 0.05);
-    --quote-bg-hover: rgba(0, 0, 0, 0.09);
-    --bg-active: #e6f0ea;
+    --quote-bg: rgba(20, 33, 61, 0.05);
+    --quote-bg-hover: rgba(20, 33, 61, 0.09);
+    --bg-active: #eeeafa;
 
-    /* Estado: color puro + tríada (tint = fondo, soft = borde, text = tinta) */
-    --success: #1fb35b;
-    --success-tint: #e9f7ee;
-    --success-soft: #c9ebd6;
-    --success-text: #157a41;
+    /* Colores fijos de la marca (no siguen al white-label): el wordmark, los
+       filamentos del login y el símbolo. */
+    --lorho-violeta: #7054c4;
+    --lorho-turquesa: #29c8aa;
+    --lorho-coral: #e58c85;
+    --lorho-navy: #14213d;
+    --lorho-nube: #f8f7fc;
+
+    /* Estado: color puro + tríada (tint = fondo, soft = borde, text = tinta).
+       Éxito sale del turquesa de la marca; peligro, de un rojo coral (el
+       coral puro no llega a AA como texto). */
+    --success: #22b597;
+    --success-tint: #e6f8f3;
+    --success-soft: #bdeadf;
+    --success-text: #0b7461;
 
     --warning: #f2a71b;
     --warning-tint: #fef6e6;
     --warning-soft: #f8e3b5;
-    --warning-text: #935f0b;
+    --warning-text: #8a5708;
 
-    --danger: #d94a4a;
-    --danger-tint: #fdf0f0;
-    --danger-soft: #f5cccc;
-    --danger-text: #b73535;
+    --danger: #cc4242;
+    --danger-tint: #fdf0ef;
+    --danger-soft: #f6cdca;
+    --danger-text: #b2302f;
     --danger-fg: #ffffff;
 
-    --info: #0d5bff;
-    --info-tint: #ebf1ff;
-    --info-soft: #d3e2ff;
-    --info-text: #0038d8;
+    --info: #7054c4;
+    --info-tint: #f0ecfb;
+    --info-soft: #ddd5f3;
+    --info-text: #533ca3;
 
     /* Superficies auxiliares */
-    --overlay: rgba(4, 16, 46, 0.55);
+    --overlay: rgba(20, 33, 61, 0.55);
     --knob: #ffffff;
 
-    /* Radios y sombras (las de la landing, con tinte azul marino) */
+    /* Radios discretos y sombras con tinte Navy */
     --radius-sm: 10px;
     --radius: 14px;
     --radius-lg: 20px;
-    --shadow-sm: 0 1px 2px rgba(20, 40, 30, 0.05);
-    --shadow-md: 0 14px 40px -16px rgba(20, 40, 30, 0.16);
-    --shadow-pop: 0 30px 80px -20px rgba(8, 27, 82, 0.22),
-      0 8px 24px -12px rgba(8, 27, 82, 0.12);
+    --shadow-sm: 0 1px 2px rgba(20, 33, 61, 0.05);
+    --shadow-md: 0 14px 40px -16px rgba(20, 33, 61, 0.16);
+    --shadow-pop: 0 30px 80px -20px rgba(20, 33, 61, 0.22),
+      0 8px 24px -12px rgba(20, 33, 61, 0.12);
 
     /* Densidad de filas de conversación */
     --row-py: 11px;
 
-    /* 061 — Diseño de tarjetas (Menta). El marco es el fondo que se ve entre
-       las tarjetas; la tarjeta, cada zona (riel, lista, hilo, panel). */
-    --marco-1: #f1eee5;
-    --marco-2: #cde1d5;
-    --radio-tarjeta: 24px;
+    /* 061 — Diseño de tarjetas. El marco es el fondo que se ve entre las
+       tarjetas (Nube con un gradiente violeta discreto); la tarjeta, cada
+       zona (riel, lista, hilo, panel). */
+    --marco-1: #f8f7fc;
+    --marco-2: #e3ddf4;
+    --radio-tarjeta: 22px;
     /* 062 — Contorno de la tarjeta (Alto contraste), pintado por dentro y
        encima del contenido (ver .tarjeta::after). */
     --contorno-tarjeta: none;
-    --sombra-tarjeta: 0 1px 2px rgba(20, 40, 30, 0.04),
-      0 10px 30px -14px rgba(20, 40, 30, 0.16);
-    /* El riel de iconos y el botón de enviar: ni el acento ni el gris, la
-       tinta del tema (como en la referencia). */
-    --riel-activo: #151b18;
+    --sombra-tarjeta: 0 1px 2px rgba(20, 33, 61, 0.04),
+      0 10px 30px -14px rgba(20, 33, 61, 0.16);
+    /* El riel de iconos y el botón de enviar: ni el acento ni el gris, el
+       Navy estructural de la marca. */
+    --riel-activo: #14213d;
     --riel-activo-texto: #ffffff;
-    --enviar: #151b18;
+    --enviar: #14213d;
     --enviar-texto: #ffffff;
     /* Lo que va DENTRO de una burbuja (ver .burbuja-in / .burbuja-out): su
        texto, lo secundario (hora, cita), los enlaces y una superficie para lo
        que se apoya encima (un documento, el audio). */
-    --bubble-in-text: #f3f6f4;
-    --bubble-in-muted: #a7b2ac;
-    --bubble-in-link: #8fcbff;
-    --bubble-in-raised: #252c28;
-    --bubble-in-line: #3a443f;
-    --bubble-out-muted: #5f6a65;
+    --bubble-in-text: #f8f7fc;
+    --bubble-in-muted: #b0b6cb;
+    --bubble-in-link: #6fe0cb;
+    --bubble-in-raised: #24304f;
+    --bubble-in-line: #3a4566;
+    --bubble-out-muted: #4f5874;
   }
 
   /*
-    Tema oscuro v2 (R8). Tres niveles que se leen de un vistazo, como en claro:
-    la barra lateral (azul marino fijo, ver `.nav-dark`) es lo más oscuro; la
-    página va un escalón ARRIBA de ella (≥ 1.25:1, si no el bicolor
-    desaparece) y lo que flota (diálogos, cajones) otro más. Antes todo vivía
-    entre #070e20 y #131f3d: barra y página a 1.04:1 y las sombras no se
-    veían. Los pisos de contraste los vigila tests/unit/contraste-temas.test.ts.
+    Tema oscuro (Lorho noche): superficies Navy. Tres niveles que se leen de
+    un vistazo, como en claro: la barra lateral (azul marino fijo, ver
+    `.nav-dark`) es lo más oscuro; la página va un escalón ARRIBA de ella y lo
+    que flota (diálogos, cajones) otro más. Los pisos de contraste los vigila
+    tests/unit/contraste-temas.test.ts.
   */
   :root[data-theme="dark"] {
     color-scheme: dark;
 
     /* Escalera de superficies, de la más honda a la más alta. --bg-subtle es
        el hueco (hilo del chat, columnas del pipeline, fuera de horario), como
-       el papel gris del tema claro. */
-    --bg-subtle: #121916;
-    --bg: #1a2320;
-    --row-hover: #202a26;
-    --bg-raised: #212b27;
-    --chip-bg: #26312c;
-    --bg-panel: #2c3833;
-    --bg-hover: #33413a;
+       la Nube del tema claro. */
+    --bg-subtle: #0f1730;
+    --bg: #1a2442;
+    --row-hover: #1f2a4a;
+    --bg-raised: #222d4f;
+    --chip-bg: #273356;
+    --bg-panel: #2d3a60;
+    --bg-hover: #354369;
     /* 215 — Lo no hábil del calendario: el mismo hueco que en claro. */
-    --cal-off: #121916;
-    --text: #eaf1ed;
-    --text-2: #b8c5be;
+    --cal-off: #0f1730;
+    --text: #eef0f8;
+    --text-2: #c3c8dc;
     /* ≥ 4.5:1 incluso sobre el hover más claro: la `.kicker` mide 10.5px. */
-    --text-3: #a5b2ab;
+    --text-3: #adb4cc;
     /* Solo iconos y deshabilitado (≥ 3:1), nunca texto de lectura. */
-    --text-4: #76847d;
+    --text-4: #7f88a6;
     /* Bordes ≥ 1.6:1 contra la página (214) y ≥ 1.4:1 contra lo que flota. */
-    --border: #3d4e46;
-    --border-strong: #506259;
+    --border: #404c74;
+    --border-strong: #56638c;
 
     /* Chat */
-    --chat-bg: #121916;
+    --chat-bg: #0f1730;
     --chat-dibujos: url("/fondo-chat/oscuro.svg");
-    --bubble-in: #e6eee9;
-    --bubble-in-border: #e6eee9;
+    --bubble-in: #ebe9f6;
+    --bubble-in-border: #ebe9f6;
 
-    /* Acento: respaldo con el azul Vocero calculado para este fondo; el
+    /* Acento: respaldo con el violeta Lorho calculado para este fondo; el
        white-label lo recalcula (ver resolveAccentSet en lib/branding). */
-    --accent: #0d5bff;
-    --accent-hover: #3475ff;
-    --accent-soft: #143c82;
-    --accent-tint: #16335e;
-    --accent-text: #6f9eff;
+    --accent: #7e65ca;
+    --accent-hover: #937ed2;
+    --accent-soft: #46417e;
+    --accent-tint: #363668;
+    --accent-text: #b3a4df;
     --accent-fg: #ffffff;
     --accent-ink: var(--accent-text);
     --ring: var(--accent-text);
@@ -198,31 +214,31 @@
     --quote-bg: rgba(255, 255, 255, 0.07);
     --quote-bg-hover: rgba(255, 255, 255, 0.12);
 
-    /* Estado sobre fondo oscuro: el tono puro oscurecido (no mezclado con el
-       azul marino, que lo vuelve gris), un escalón arriba de --bg. */
-    --success: #4fd07f;
-    --success-tint: #183e26;
-    --success-soft: #28683f;
-    --success-text: #7fe0a3;
+    /* Estado sobre fondo oscuro: el tono puro aclarado, con su fondo un
+       escalón arriba de --bg (no mezclado con el Navy, que lo vuelve gris). */
+    --success: #3fd6b6;
+    --success-tint: #143d40;
+    --success-soft: #206660;
+    --success-text: #78e6cf;
 
     --warning: #f5b74a;
-    --warning-tint: #453315;
-    --warning-soft: #765824;
+    --warning-tint: #45351a;
+    --warning-soft: #76592a;
     --warning-text: #f7c86f;
 
-    --danger: #ef6b6b;
-    --danger-tint: #562727;
-    --danger-soft: #843b3b;
-    --danger-text: #f59a9a;
+    --danger: #f08178;
+    --danger-tint: #522636;
+    --danger-soft: #823c4b;
+    --danger-text: #f7a8a1;
     --danger-fg: #1b0d10;
 
-    --info: #6a9dff;
-    --info-tint: #243557;
-    --info-soft: #3a568c;
-    --info-text: #9dbbff;
+    --info: #a593ec;
+    --info-tint: #302c60;
+    --info-soft: #4c4594;
+    --info-text: #c7bcf6;
 
-    --overlay: rgba(2, 8, 24, 0.72);
-    --knob: #dfe6fa;
+    --overlay: rgba(6, 10, 24, 0.72);
+    --knob: #e4e2f2;
 
     /* Sombras: sobre oscuro necesitan más negro para leerse */
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
@@ -230,25 +246,25 @@
     --shadow-pop: 0 30px 80px -20px rgba(0, 0, 0, 0.75),
       0 8px 24px -12px rgba(0, 0, 0, 0.5);
 
-    /* 061 — Noche: la pareja oscura de Menta. Se invierten las burbujas: el
-       cliente en claro, la respuesta en una tarjeta un escalón arriba. */
-    --bubble-out: #26312c;
-    --bubble-out-border: #3b4a43;
-    --bubble-out-text: #eaf1ed;
-    --bubble-out-muted: #a3b0a9;
-    --bubble-in-text: #111613;
-    --bubble-in-muted: #4f5b55;
-    --bubble-in-link: #0b4bd1;
-    --bubble-in-raised: #d6e0da;
-    --bubble-in-line: #b9c6be;
-    --bg-active: #25332c;
-    --marco-1: #090d0b;
-    --marco-2: #0d1210;
+    /* 061 — Se invierten las burbujas: el cliente en Nube, la respuesta en
+       una tarjeta un escalón arriba. */
+    --bubble-out: #273356;
+    --bubble-out-border: #3d4970;
+    --bubble-out-text: #eef0f8;
+    --bubble-out-muted: #aeb5cd;
+    --bubble-in-text: #14213d;
+    --bubble-in-muted: #4b5470;
+    --bubble-in-link: #5a3fb0;
+    --bubble-in-raised: #d9d6ea;
+    --bubble-in-line: #bdb9d3;
+    --bg-active: #2b3762;
+    --marco-1: #080d1d;
+    --marco-2: #0c1226;
     --sombra-tarjeta: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -14px rgba(0, 0, 0, 0.55);
-    --riel-activo: #e6eee9;
-    --riel-activo-texto: #111613;
-    --enviar: #e6eee9;
-    --enviar-texto: #111613;
+    --riel-activo: #ebe9f6;
+    --riel-activo-texto: #14213d;
+    --enviar: #ebe9f6;
+    --enviar-texto: #14213d;
   }
 
   /*
@@ -295,6 +311,14 @@
     letter-spacing: -0.01em;
     text-rendering: optimizeLegibility;
   }
+  /* Títulos en Sora, la voz de la marca, con cualquier letra de interfaz. Una
+     utilidad (`font-mono`, `font-sans`) sigue ganando: va en otra capa. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
   ::selection {
     background: var(--accent);
     color: var(--accent-fg);
@@ -317,20 +341,51 @@
   .brand-tile {
     background: linear-gradient(135deg, var(--accent), var(--accent-hover));
   }
+  /* Mosaico del símbolo de Lorho: del acento al navy de la marca. */
+  .lorho-tile {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--lorho-navy) 100%);
+  }
 
-  /* Rejilla difuminada del hero de la landing (login) */
-  .brand-grid {
+  /* Wordmark cromático: "LORHO" relleno de filamentos finos en degradado
+     violeta → coral → navy → turquesa. Los filamentos son líneas claras
+     finas sobre el degradado, recortadas a la letra (sin imagen: nítido a
+     cualquier tamaño). Sin sombras ni contornos (manual de marca). */
+  .lorho-wordmark-cromatica {
     background-image:
-      linear-gradient(to right, var(--accent-soft) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--accent-soft) 1px, transparent 1px);
-    background-size: 52px 52px;
-    opacity: 0.3;
-    -webkit-mask-image: radial-gradient(
-      ellipse 90% 80% at 50% 20%,
-      #000 30%,
-      transparent 75%
-    );
-    mask-image: radial-gradient(ellipse 90% 80% at 50% 20%, #000 30%, transparent 75%);
+      repeating-linear-gradient(
+        116deg,
+        transparent 0 2.2px,
+        rgba(255, 255, 255, 0.26) 2.2px 2.9px
+      ),
+      linear-gradient(
+        100deg,
+        var(--lorho-violeta) 0%,
+        var(--lorho-coral) 36%,
+        #2a3f7a 66%,
+        var(--lorho-turquesa) 100%
+      );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  /* Versión inversa: blanca sobre fondo navy (tema oscuro y barra). */
+  :root[data-theme="dark"] .lorho-wordmark-cromatica,
+  .nav-dark .lorho-wordmark-cromatica {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--text);
+  }
+
+  /* Filamentos del login: solo como acento en las esquinas, nunca detrás del
+     texto (ver LorhoFilamentos). */
+  .lorho-filamentos {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0.55;
+  }
+  :root[data-theme="dark"] .lorho-filamentos {
+    opacity: 0.4;
   }
 
   /* Resplandores suaves que flotan detrás del formulario */
@@ -357,7 +412,7 @@
     height: 460px;
     left: -140px;
     bottom: -180px;
-    background: radial-gradient(circle, rgba(0, 198, 245, 0.14), transparent 65%);
+    background: radial-gradient(circle, rgba(41, 200, 170, 0.12), transparent 65%);
     animation: brand-drift 18s ease-in-out infinite alternate-reverse;
   }
   @keyframes brand-drift {
@@ -494,10 +549,12 @@
   }
 }
 
-/* 062 — Ajustes → Apariencia: letra, tamaño y densidad. */
-:root[data-letra="archivo"] { --font-sans: var(--font-archivo), var(--font-urbanist); }
-:root[data-letra="inter"] { --font-sans: var(--font-inter), var(--font-urbanist); }
-:root[data-letra="plex"] { --font-sans: var(--font-plex-sans), var(--font-urbanist); }
+/* 062 — Ajustes → Apariencia: letra, tamaño y densidad. Manrope es la de
+   la marca (la base de :root); las demás se eligen. */
+:root[data-letra="urbanist"] { --font-sans: var(--font-urbanist), var(--font-manrope); }
+:root[data-letra="archivo"] { --font-sans: var(--font-archivo), var(--font-manrope); }
+:root[data-letra="inter"] { --font-sans: var(--font-inter), var(--font-manrope); }
+:root[data-letra="plex"] { --font-sans: var(--font-plex-sans), var(--font-manrope); }
 :root[data-tamano="chico"] { --escala: 0.93; }
 :root[data-tamano="grande"] { --escala: 1.1; }
 :root[data-densidad="compacta"] { --row-py: 7px; --hueco: 8px; }

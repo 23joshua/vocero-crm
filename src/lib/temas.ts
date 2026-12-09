@@ -3,8 +3,9 @@
  * tamaño y la densidad. Puro: lo usan el layout raíz (para pintar sin
  * parpadeo), la pantalla de Apariencia y las pruebas de contraste.
  *
- * Un tema es un mapa de tokens que pisa a los de `globals.css`. Menta (claro)
- * y Noche (oscuro) SON los de `globals.css` (061), así que no traen tokens: el
+ * Un tema es un mapa de tokens que pisa a los de `globals.css`. Lorho (claro,
+ * id `menta`) y Lorho noche (oscuro, id `noche`) SON los de `globals.css`
+ * (061 + rebranding Lorho), así que no traen tokens: el
  * resto se inyecta como bloques `:root:root[data-tema="…"]` (ver `cssDeTemas`).
  * El acento no lo toca ningún tema: es de la marca (white-label).
  */
@@ -35,22 +36,24 @@ export type Tema = {
 };
 
 export const TEMAS: Record<TemaId, Tema> = {
+  // El id "menta" se conserva (está guardado en cookies y negocios): es la
+  // base de globals.css, que desde el rebranding es la de Lorho.
   menta: {
-    nombre: "Menta",
-    descripcion: "Tarjetas blancas sobre menta suave. El de siempre.",
+    nombre: "Lorho",
+    descripcion: "Tarjetas blancas sobre Nube, texto Navy y acento violeta.",
     modo: "light",
     pareja: "noche",
     tokens: {},
   },
   noche: {
-    nombre: "Noche",
-    descripcion: "La pareja oscura de Menta.",
+    nombre: "Lorho noche",
+    descripcion: "Superficies Navy: la pareja oscura de Lorho.",
     modo: "dark",
     pareja: "menta",
     tokens: {},
   },
   vocero: {
-    nombre: "Vocero",
+    nombre: "Azul papel",
     descripcion: "El azul papel frío de la 2.x.",
     modo: "light",
     pareja: "vocero-oscuro",
@@ -92,7 +95,7 @@ export const TEMAS: Record<TemaId, Tema> = {
     },
   },
   "vocero-oscuro": {
-    nombre: "Vocero oscuro",
+    nombre: "Azul marino",
     descripcion: "El azul marino de la 2.x.",
     modo: "dark",
     pareja: "vocero",
@@ -310,6 +313,7 @@ export const TEMAS: Record<TemaId, Tema> = {
 };
 
 export const LETRAS = {
+  manrope: { nombre: "Manrope", variable: "--font-manrope" },
   urbanist: { nombre: "Urbanist", variable: "--font-urbanist" },
   archivo: { nombre: "Archivo", variable: "--font-archivo" },
   inter: { nombre: "Inter", variable: "--font-inter" },
@@ -344,7 +348,7 @@ export type Apariencia = z.infer<typeof aparienciaSchema>;
 
 export const APARIENCIA_POR_DEFECTO: Apariencia = {
   tema: "menta",
-  letra: "urbanist",
+  letra: "manrope",
   tamano: "normal",
   densidad: "normal",
 };
@@ -354,7 +358,7 @@ export const APARIENCIA_COOKIE = "vocero-apariencia";
 
 /**
  * Lo que vale: la cookie de la persona si es válida; si no, el del negocio;
- * si no, el de Vocero. Nunca lanza: una cookie manipulada cae al siguiente.
+ * si no, el de Lorho. Nunca lanza: una cookie manipulada cae al siguiente.
  */
 export function resolverApariencia(
   cookie: string | null | undefined,
@@ -522,7 +526,7 @@ export function atributosHtml(a: Apariencia): Record<string, string> {
 
 /**
  * Los tokens base que usa la miniatura de un tema en Ajustes → Apariencia.
- * Copia de los de `globals.css` (Menta y Noche): una prueba vigila que no se
+ * Copia de los de `globals.css` (Lorho y Lorho noche): una prueba vigila que no se
  * separen (tests/unit/temas.test.ts).
  */
 export const TOKENS_MINIATURA = [
@@ -541,32 +545,32 @@ export const TOKENS_MINIATURA = [
 ] as const;
 export const BASE_MINIATURA: Record<Modo, Record<(typeof TOKENS_MINIATURA)[number], string>> = {
   light: {
-    "--marco-1": "#f1eee5",
-    "--marco-2": "#cde1d5",
+    "--marco-1": "#f8f7fc",
+    "--marco-2": "#e3ddf4",
     "--bg": "#ffffff",
-    "--chat-bg": "#eef4f0",
-    "--text": "#141a17",
-    "--text-3": "#5f6a65",
-    "--border": "#e1e9e4",
-    "--bubble-in": "#151b18",
+    "--chat-bg": "#f3f1f9",
+    "--text": "#14213d",
+    "--text-3": "#4f5874",
+    "--border": "#e6e3f0",
+    "--bubble-in": "#14213d",
     "--bubble-out": "#ffffff",
-    "--bubble-out-border": "#d8e2dc",
-    "--riel-activo": "#151b18",
-    "--enviar": "#151b18",
+    "--bubble-out-border": "#dcd8ea",
+    "--riel-activo": "#14213d",
+    "--enviar": "#14213d",
   },
   dark: {
-    "--marco-1": "#090d0b",
-    "--marco-2": "#0d1210",
-    "--bg": "#1a2320",
-    "--chat-bg": "#121916",
-    "--text": "#eaf1ed",
-    "--text-3": "#a5b2ab",
-    "--border": "#3d4e46",
-    "--bubble-in": "#e6eee9",
-    "--bubble-out": "#26312c",
-    "--bubble-out-border": "#3b4a43",
-    "--riel-activo": "#e6eee9",
-    "--enviar": "#e6eee9",
+    "--marco-1": "#080d1d",
+    "--marco-2": "#0c1226",
+    "--bg": "#1a2442",
+    "--chat-bg": "#0f1730",
+    "--text": "#eef0f8",
+    "--text-3": "#adb4cc",
+    "--border": "#404c74",
+    "--bubble-in": "#ebe9f6",
+    "--bubble-out": "#273356",
+    "--bubble-out-border": "#3d4970",
+    "--riel-activo": "#ebe9f6",
+    "--enviar": "#ebe9f6",
   },
 };
 

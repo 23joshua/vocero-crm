@@ -62,7 +62,7 @@ describe("062 — cada tema listo se lee", () => {
       piso(v, "--border", "--bg", oscuro ? 1.6 : 1.15, id);
       piso(v, "--border-strong", "--bg", oscuro ? 2.2 : 1.35, id);
       // La burbuja del cliente se despega del hilo por su fondo o por su borde
-      // (un tema de burbujas pastel, como Vocero, se apoya en el borde).
+      // (un tema de burbujas pastel, como Azul papel, se apoya en el borde).
       const despegue = Math.max(
         contraste(hex(v, "--bubble-in"), hex(v, "--chat-bg")),
         contraste(hex(v, "--bubble-in-border"), hex(v, "--chat-bg"))
@@ -129,7 +129,7 @@ describe("062 — tema propio", () => {
 describe("062 — qué apariencia vale", () => {
   const negocio = { tema: "papel", letra: "inter", tamano: "grande", densidad: "compacta" };
 
-  it("sin cookie vale la del negocio; sin negocio, la de Vocero", () => {
+  it("sin cookie vale la del negocio; sin negocio, la de Lorho", () => {
     expect(resolverApariencia(null, negocio)).toEqual({ apariencia: negocio, propia: false });
     expect(resolverApariencia(undefined, null).apariencia).toEqual(APARIENCIA_POR_DEFECTO);
   });
@@ -151,12 +151,12 @@ describe("062 — qué apariencia vale", () => {
     expect(parejaDe(a).tema).toBe("noche");
     expect(parejaDe(parejaDe(a)).tema).toBe("menta");
     expect(atributosHtml(parejaDe(a))["data-theme"]).toBe("dark");
-    expect(atributosHtml(a)).toMatchObject({ "data-tema": "menta", "data-letra": "urbanist", "data-tamano": "normal", "data-densidad": "normal" });
+    expect(atributosHtml(a)).toMatchObject({ "data-tema": "menta", "data-letra": "manrope", "data-tamano": "normal", "data-densidad": "normal" });
   });
 });
 
 describe("062 — la miniatura usa los tokens de globals.css", () => {
-  it("la copia de Menta y Noche es la de globals.css", () => {
+  it("la copia de Lorho y Lorho noche es la de globals.css", () => {
     for (const [k, v] of Object.entries(BASE_MINIATURA.light)) expect(hex(baseClara, k), k).toBe(v);
     for (const [k, v] of Object.entries(BASE_MINIATURA.dark)) expect(hex(baseOscura, k), k).toBe(v);
   });
