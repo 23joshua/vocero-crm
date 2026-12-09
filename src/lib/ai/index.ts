@@ -6,6 +6,8 @@ import {
   type EstadoIa,
 } from "@/lib/ai/provider";
 import { marcarEstadoPorRespuesta } from "@/server/ai/credentials";
+import { contarPedidoIa } from "@/server/saas/planes";
+import { medirRespuestaIa } from "@/server/ia-plataforma/medida";
 
 /**
  * Adaptador LLM OpenRouter-compatible — ÚNICA frontera con el proveedor de IA
@@ -91,7 +93,12 @@ export async function chatJson<T>(
         provider,
         model,
         attemptMessages,
-        opts?.timeoutMs
+        opts?.timeoutMs,
+        // saas-04 — El Laboratorio y el juez también gastan la llave de la
+        // plataforma: cuentan en el uso de IA del negocio (no-op sin SAAS).
+        opts?.organizationId
+          ? (cuerpo) => contarPedidoIa(opts.organizationId!, medirRespuestaIa(cuerpo))
+          : undefined
       );
       const extracted = extractJson(raw);
       if (extracted === null) {
@@ -160,7 +167,9 @@ async function callProvider(
   provider: AiProvider,
   model: string,
   messages: ChatMessage[],
-  timeoutMs = 60_000
+  timeoutMs = 60_000,
+  /** saas-04 — Recibe el cuerpo de una respuesta buena, para medirla. */
+  alResponder?: (cuerpo: string) => Promise<void>
 ): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -179,7 +188,9 @@ async function callProvider(
       const text = await res.text().catch(() => "");
       throw new ProviderHttpError(res.status, text);
     }
-    const json = (await res.json()) as {
+    const cuerpo = await res.text();
+    await alResponder?.(cuerpo).catch(() => {});
+    const json = JSON.parse(cuerpo) as {
       choices?: { message?: { content?: string } }[];
     };
     const content = json.choices?.[0]?.message?.content;

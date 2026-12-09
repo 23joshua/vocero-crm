@@ -9,6 +9,8 @@ import {
   vistaAjustesIa,
 } from "@/server/ai/settings";
 
+import { sinAjustesIa } from "@/server/ia-plataforma/guardia";
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -17,7 +19,7 @@ export const dynamic = "force-dynamic";
  * si el proveedor la acepta y estaba pausada, vuelve a `active` — el camino
  * de «recargué saldo» sin pegar la misma llave otra vez.
  */
-export const POST = withAuth(async (session, req: Request) => {
+export const POST = sinAjustesIa(withAuth(async (session, req: Request) => {
   const body = await parseBody(req, aiProbeSchema);
   if (!body.ok) return body.response;
 
@@ -67,4 +69,4 @@ export const POST = withAuth(async (session, req: Request) => {
     reactivada,
     vista: reactivada ? await vistaAjustesIa(session.organizationId) : null,
   });
-});
+}));

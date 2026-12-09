@@ -13,7 +13,13 @@ import {
   type Limites,
   type Uso,
 } from "@/server/saas/limites";
-import { agenteDentroDelPlan, contarMensaje, verificarLimite } from "@/server/saas/planes";
+import {
+  agenteDentroDelPlan,
+  contarMensaje,
+  contarPedidoIa,
+  medidaEnEnteros,
+  verificarLimite,
+} from "@/server/saas/planes";
 import { avisoPlanDe } from "@/server/saas/aviso";
 
 /**
@@ -25,7 +31,8 @@ import { avisoPlanDe } from "@/server/saas/aviso";
  * - Al pasarse se para SOLO lo que cuesta: el agente (mensajes o IA), el
  *   Laboratorio y las cuentas nuevas. El aviso de arriba sale solo cuando el
  *   agente se paró.
- * - En el SaaS la llave de IA del entorno no se presta a ningún negocio.
+ * - La llave de IA del entorno sirve igual con y sin SAAS (saas-04: en el
+ *   SaaS es la de la plataforma; ver saas-ia-plataforma.test.ts).
  */
 
 const limites: Limites = { mensajesMes: 10, usuarios: 2, iaMes: 20, laboratorioMes: 1 };
@@ -55,13 +62,13 @@ describe("límites (puro)", () => {
   it("el aviso de arriba sale solo cuando el agente se paró", () => {
     expect(avisoDePlan(limites, { ...vacio, usuarios: 2, laboratorioMes: 1 })).toBeNull();
     const aviso = avisoDePlan(limites, { ...vacio, mensajesMes: 10 });
-    expect(aviso).toContain("mensajes enviados este mes");
-    expect(aviso).toContain("El agente dejó de contestar");
+    expect(aviso).toContain("mensagens enviadas este mês");
+    expect(aviso).toContain("O agente deixou de responder");
   });
 
   it("mensaje claro con el tope", () => {
     expect(mensajeDeLimite("usuarios", 2)).toBe(
-      "Tu plan llegó a su límite de usuarios (2). Cambia de plan para seguir."
+      "O seu plano chegou ao limite de utilizadores (2). Mude de plano para continuar."
     );
   });
 
@@ -76,6 +83,27 @@ describe("límites (puro)", () => {
     expect(PLANES_INICIALES.filter((p) => p.porDefecto)).toHaveLength(1);
     expect(new Set(PLANES_INICIALES.map((p) => p.id)).size).toBe(PLANES_INICIALES.length);
   });
+
+  it("saas-05 — Teste (por defecto), Essencial, Crescimento y Escala, con límites crecientes", () => {
+    expect(PLANES_INICIALES.map((p) => [p.id, p.nombre])).toEqual([
+      ["plan_teste", "Teste"],
+      ["plan_essencial", "Essencial"],
+      ["plan_crescimento", "Crescimento"],
+      ["plan_escala", "Escala"],
+    ]);
+    expect(PLANES_INICIALES.find((p) => p.porDefecto)?.id).toBe("plan_teste");
+    for (const r of ["mensajesMes", "usuarios", "iaMes", "laboratorioMes"] as const) {
+      const topes = PLANES_INICIALES.map((p) => p[r] ?? Infinity);
+      expect([...topes].sort((a, b) => a - b)).toEqual(topes);
+    }
+  });
+
+  it("saas-05 — los precios nunca se inventan: todos «por definir» (null)", () => {
+    for (const p of PLANES_INICIALES) {
+      expect(p.precoMensalUsd).toBeNull();
+      expect(p.precoAnualUsd).toBeNull();
+    }
+  });
 });
 
 describe("con SAAS apagada nada cuenta ni bloquea (sin tocar la base)", () => {
@@ -84,7 +112,18 @@ describe("con SAAS apagada nada cuenta ni bloquea (sin tocar la base)", () => {
     await expect(verificarLimite("org_x", "usuarios")).resolves.toEqual({ ok: true });
     await expect(agenteDentroDelPlan("org_x")).resolves.toBe(true);
     await expect(contarMensaje("org_x")).resolves.toBeUndefined();
+    await expect(contarPedidoIa("org_x", { tokens: 10, custoUsd: 0.01 })).resolves.toBeUndefined();
     await expect(avisoPlanDe("org_x")).resolves.toBeNull();
+  });
+});
+
+describe("saas-05 — medida de IA", () => {
+  it("tokens enteros y costo en micro-dólares; lo raro cuenta como cero", () => {
+    expect(medidaEnEnteros()).toEqual({ tokens: 0, micros: 0 });
+    expect(medidaEnEnteros({ tokens: 1234, custoUsd: 0.0021 })).toEqual({ tokens: 1234, micros: 2100 });
+    expect(medidaEnEnteros({ tokens: 10.6, custoUsd: null })).toEqual({ tokens: 11, micros: 0 });
+    expect(medidaEnEnteros({ tokens: -5, custoUsd: -1 })).toEqual({ tokens: 0, micros: 0 });
+    expect(medidaEnEnteros({ tokens: Number.NaN, custoUsd: Number.POSITIVE_INFINITY })).toEqual({ tokens: 0, micros: 0 });
   });
 });
 
@@ -109,12 +148,12 @@ describe("la llave de IA del entorno", () => {
     }
   });
 
-  it("sirve de respaldo en la instancia de un negocio, y en el SaaS no se presta", () => {
+  it("sirve en la instancia de un negocio y, en el SaaS, es la de la plataforma", () => {
     process.env.OPENROUTER_API_TOKEN = "sk-or-entorno-0000";
     process.env.OPENROUTER_MODEL = "modelo/x";
     delete process.env.SAAS;
     expect(envAiProvider()?.source).toBe("env");
     process.env.SAAS = "on";
-    expect(envAiProvider()).toBeNull();
+    expect(envAiProvider()?.source).toBe("env");
   });
 });

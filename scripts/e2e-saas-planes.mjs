@@ -6,15 +6,15 @@
  *
  *  1. Un super-administrador (SAAS_ADMINS) y un negocio se dan de alta. El
  *     negocio entra en el plan por defecto y NO ve el panel (404).
- *  2. La llave de IA del entorno no se le presta al negocio: sin la suya, la
- *     IA no está activa.
+ *  2. La IA la pone la plataforma: el negocio no configura nada (Ajustes → IA
+ *     no existe) y el agente contesta igual.
  *  3. El admin baja los límites del plan: 1 mensaje, 1 usuario, 0 corridas.
  *  4. El primer entrante recibe respuesta del agente; se cuentan el mensaje y
  *     el pedido de IA.
  *  5. Plan agotado: el segundo entrante entra pero el agente NO contesta; la
  *     franja lo dice; el equipo sigue contestando a mano; crear una cuenta y
  *     correr el Laboratorio dan 409 con mensaje claro.
- *  6. El admin pasa el negocio a Pro: se crea la cuenta y el agente vuelve a
+ *  6. El admin pasa el negocio a Escala: se crea la cuenta y el agente vuelve a
  *     contestar.
  *
  * Uso: node --env-file=<env> scripts/e2e-saas-planes.mjs
@@ -117,48 +117,44 @@ try {
     join "user" u on u.id = m.user_id where u.email = 'c@saas.test'`;
 
   const plan0 = await neg("/api/saas/plan");
-  ok("el negocio entra en el plan por defecto (Prueba)", plan0.json?.plan?.id === "plan_prueba", plan0.texto.slice(0, 200));
+  ok("el negocio entra en el plan por defecto (Teste)", plan0.json?.plan?.id === "plan_teste", plan0.texto.slice(0, 200));
   ok("uso inicial en cero (1 usuario)", plan0.json?.uso?.mensajesMes === 0 && plan0.json?.uso?.usuarios === 1);
   ok("el negocio no ve la API del panel (404)", (await neg("/api/admin/planes")).res.status === 404);
   ok("el negocio no ve la página del panel (404)", (await neg("/admin")).res.status === 404);
   const panel = await admin("/admin");
   ok("el admin ve la página del panel", panel.res.status === 200, `status ${panel.res.status}`);
   const planes = await admin("/api/admin/planes");
-  ok("el admin ve los 3 planes iniciales", planes.json?.planes?.length === 3, planes.texto.slice(0, 200));
+  ok("el admin ve los 4 planes iniciales", planes.json?.planes?.length === 4, planes.texto.slice(0, 200));
+  ok("…Teste, Essencial, Crescimento y Escala, sin precio (por definir)",
+    planes.json?.planes?.map((p) => p.nombre).join(",") === "Teste,Essencial,Crescimento,Escala" &&
+      planes.json.planes.every((p) => p.precoMensalUsd === null && p.precoAnualUsd === null));
 
-  console.log("2. La llave de IA del entorno no se presta");
+  console.log("2. La IA la pone la plataforma");
   const iaAntes = await neg("/api/settings/ai");
-  ok("sin llave propia la IA no está activa (aunque haya OPENROUTER_* en el entorno)",
-    iaAntes.json?.activa === false && iaAntes.json?.respaldoEntorno === null, iaAntes.texto.slice(0, 200));
+  ok("Ajustes → IA no existe en el SaaS (404)", iaAntes.res.status === 404, `status ${iaAntes.res.status}`);
+  const guia = await neg("/api/onboarding/status");
+  const pasos = (guia.json?.guide?.steps ?? []).map((p) => p.key);
+  ok("la guía no pide vincular IA ni conectar el agente",
+    guia.res.ok && !pasos.includes("ai") && !pasos.includes("brain"), JSON.stringify(pasos));
 
   const conn = await neg("/api/settings/whatsapp", {
     method: "PUT",
     body: JSON.stringify({ wabaId: `WABA-${PN}`, phoneNumberId: PN, token: `tok-${PN}` }),
   });
   ok("WhatsApp conectado (wa-mock)", conn.res.ok, conn.texto.slice(0, 200));
-  const ia = await neg("/api/settings/ai", {
-    method: "PUT",
-    body: JSON.stringify({
-      provider: "openai_compatible",
-      baseUrl: process.env.OPENROUTER_BASE_URL ?? `${BASE}/api/dev/ai-mock`,
-      model: "mock/planes",
-      token: `tok-ia-${RUN}`,
-    }),
-  });
-  ok("con su llave, la IA queda activa", ia.res.ok && ia.json?.activa === true, ia.texto.slice(0, 200));
   const on = await hasta(async () => {
     const r = await neg("/api/agent/profile", { method: "PUT", body: JSON.stringify({ enabled: true }) });
     return r.res.ok ? r : null;
   }, 60000, 1000);
   ok("agente encendido con el Nea compartido", Boolean(on));
 
-  console.log("3. El admin baja los límites del plan Prueba");
-  const bajar = await admin("/api/admin/planes/plan_prueba", {
+  console.log("3. El admin baja los límites del plan Teste");
+  const bajar = await admin("/api/admin/planes/plan_teste", {
     method: "PUT",
     body: JSON.stringify({ mensajesMes: 1, usuarios: 1, laboratorioMes: 0, iaMes: null }),
   });
   ok("límites guardados", bajar.res.ok && bajar.json?.plan?.mensajesMes === 1, bajar.texto.slice(0, 200));
-  const invalido = await admin("/api/admin/planes/plan_prueba", { method: "PUT", body: JSON.stringify({ usuarios: -1 }) });
+  const invalido = await admin("/api/admin/planes/plan_teste", { method: "PUT", body: JSON.stringify({ usuarios: -1 }) });
   ok("un límite negativo se rechaza (422)", invalido.res.status === 422);
 
   console.log("4. Dentro del plan, el agente contesta y se cuenta");
@@ -171,6 +167,10 @@ try {
   }, 15000);
   ok("se contaron el mensaje y el pedido de IA", Boolean(plan1), JSON.stringify(plan1?.json?.uso));
   ok("el plan figura agotado en mensajes", plan1?.json?.agotados?.includes("mensajesMes"));
+  const [medida] = await sql`select tokens_ia::int as tokens, custo_ia_usd_micros::int as micros
+    from saas_uso where organization_id = ${orgId}`;
+  ok("se midieron los tokens y el costo de la IA de la plataforma (usage del proveedor)",
+    medida?.tokens >= 120 && medida?.micros >= 500, JSON.stringify(medida));
 
   console.log("5. Plan agotado: se para solo lo que cuesta");
   const antes = await respuestasIA(orgId);
@@ -199,7 +199,7 @@ try {
   });
   ok("crear una cuenta con el tope de usuarios: 409 limite_plano",
     cuenta.res.status === 409 && cuenta.json?.error?.code === "limite_plano", cuenta.texto.slice(0, 200));
-  ok("…con mensaje claro", /límite de usuarios \(1\)/.test(cuenta.json?.error?.message ?? ""), cuenta.json?.error?.message);
+  ok("…con mensaje claro", /limite de utilizadores \(1\)/.test(cuenta.json?.error?.message ?? ""), cuenta.json?.error?.message);
   const lab = await neg("/api/lab/runs", { method: "POST" });
   ok("correr el Laboratorio sin corridas: 409 limite_plano",
     lab.res.status === 409 && lab.json?.error?.code === "limite_plano", lab.texto.slice(0, 200));
@@ -209,12 +209,12 @@ try {
   ok("el panel lista el negocio con su uso y el límite agotado",
     fila?.agotados?.includes("mensajesMes") && fila?.uso?.mensajesMes >= 2, JSON.stringify(fila?.uso));
 
-  console.log("6. Cambio a Pro: todo vuelve");
-  const subir = await admin(`/api/admin/negocios/${orgId}`, { method: "PUT", body: JSON.stringify({ planId: "plan_pro" }) });
-  ok("el admin pasa el negocio a Pro", subir.res.ok, subir.texto.slice(0, 200));
+  console.log("6. Cambio a Escala: todo vuelve");
+  const subir = await admin(`/api/admin/negocios/${orgId}`, { method: "PUT", body: JSON.stringify({ planId: "plan_escala" }) });
+  ok("el admin pasa el negocio a Escala", subir.res.ok, subir.texto.slice(0, 200));
   ok("un plan que no existe: 422",
     (await admin(`/api/admin/negocios/${orgId}`, { method: "PUT", body: JSON.stringify({ planId: "plan_x" }) })).res.status === 422);
-  ok("el negocio ve el plan Pro", (await neg("/api/saas/plan")).json?.plan?.id === "plan_pro");
+  ok("el negocio ve el plan Escala", (await neg("/api/saas/plan")).json?.plan?.id === "plan_escala");
   const cuenta2 = await neg("/api/settings/team", {
     method: "POST",
     body: JSON.stringify({ name: "Ana", email: `ana-${RUN}@saas.test`, password: "temporal-123" }),

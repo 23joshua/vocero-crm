@@ -1,6 +1,7 @@
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { estadoIaDe, mensajeDeEstado } from "@/lib/ai/provider";
+import { saasEnabled } from "@/server/saas/flag";
 
 /**
  * ¿Hay que avisarle al dueño de que su agente no puede contestar?
@@ -18,6 +19,10 @@ import { estadoIaDe, mensajeDeEstado } from "@/lib/ai/provider";
 export type AvisoIa = { mensaje: string; accion: string } | null;
 
 export async function avisoIaDe(organizationId: string): Promise<AvisoIa> {
+  // saas-04 — En el SaaS la llave es de la plataforma: si falla, es asunto
+  // del operador (/api/health), no algo que el negocio pueda arreglar en una
+  // pantalla que no tiene.
+  if (saasEnabled()) return null;
   const estado = await estadoIaDe(organizationId);
   if (estado.activa) return null;
 

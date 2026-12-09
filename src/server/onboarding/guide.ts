@@ -1,5 +1,6 @@
 import type { SessionContext } from "@/lib/auth/session";
 import { canConfigure } from "@/lib/auth/roles";
+import { saasEnabled } from "@/server/saas/flag";
 import {
   onboardingStatus,
   type OnboardingStatus,
@@ -52,7 +53,14 @@ export const GUIA_DEL_PAR =
 const ready = (s: ReadinessStep | undefined) => s?.status === "ready";
 
 /** Pura: de los pasos verificados a los de la guía. */
-export function guideFrom(status: OnboardingStatus): Guide {
+export function guideFrom(
+  status: OnboardingStatus,
+  /**
+   * saas-04 — En el SaaS la IA y el agente (Nea compartido) los pone la
+   * plataforma: esos pasos no son del negocio y no se le muestran.
+   */
+  opciones: { plataforma: boolean } = { plataforma: saasEnabled() }
+): Guide {
   const step = (key: ReadinessStep["key"]) =>
     status.steps.find((s) => s.key === key);
   const profile = step("profile");
@@ -104,6 +112,11 @@ export function guideFrom(status: OnboardingStatus): Guide {
       optional: true,
     },
   ];
+  if (opciones.plataforma) {
+    for (let i = steps.length - 1; i >= 0; i--) {
+      if (steps[i]!.key === "ai" || steps[i]!.key === "brain") steps.splice(i, 1);
+    }
+  }
   // Sin agenda en esta instancia el paso no existe: pintarlo «no aplica»
   // sería justo el tipo de ruido que la guía evita.
   if (calendar && calendar.status !== "not_applicable") {

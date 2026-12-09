@@ -137,7 +137,8 @@ export function settingsSections({
   if (tiktok) canales.push({ href: "/settings/tiktok", label: "TikTok" });
 
   // #85 — el proveedor de IA se configura aquí; el entorno queda de respaldo.
-  const agente: SettingsLink[] = [{ href: "/settings/ai", label: "IA" }];
+  // saas-04 — En el SaaS la IA la pone la plataforma: no hay pantalla «IA».
+  const agente: SettingsLink[] = plan ? [] : [{ href: "/settings/ai", label: "IA" }];
   if (agenda) agente.push({ href: "/settings/calendar", label: "Agenda" });
 
   const negocio: SettingsLink[] = [
@@ -152,14 +153,15 @@ export function settingsSections({
   if (atribucion) negocio.push({ href: "/settings/ads", label: "Anuncios" });
   // 069 — llaves de la API, el MCP y las apps conectadas (claude.ai, ChatGPT…).
   if (api) negocio.push({ href: "/settings/api", label: "API y MCP" });
-  if (plan) negocio.push({ href: "/settings/plan", label: "Plan" });
+  if (plan) negocio.push({ href: "/settings/plan", label: "Plano" });
   if (admin) negocio.push({ href: "/admin", label: "Super-admin" });
 
+  // Una sección sin enlaces (Agente en el SaaS sin agenda) no se pinta.
   return [
     { title: "Canales", links: canales },
     { title: "Agente", links: agente },
     { title: "Negocio", links: negocio },
-  ];
+  ].filter((s) => s.links.length > 0);
 }
 
 /** Activa si la ruta es la entrada o cuelga de ella (`/inbox/cv_123`). */

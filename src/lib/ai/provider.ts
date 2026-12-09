@@ -55,9 +55,6 @@ export type AiResolution =
  * Los strings vacíos cuentan como ausentes, como en `getEnv()`.
  */
 export function envAiProvider(): AiProvider | null {
-  // saas-03 — En el SaaS cada negocio pone SU llave (decisión del dueño): la
-  // del entorno es del operador y no se presta a nadie.
-  if (saasEnabled()) return null;
   if (!isAiConfiguredByEnv()) return null;
   const model = leer("OPENROUTER_MODEL") ?? "";
   return {
@@ -134,14 +131,19 @@ export function resolver(
 export async function resolveAiProvider(
   organizationId?: string
 ): Promise<AiResolution> {
-  const cred = organizationId
-    ? await getAiCredentialSecret(organizationId)
-    : null;
+  // saas-04 — En el SaaS la IA la pone la plataforma (decisión del dueño,
+  // 2026-12-09): el agente queda listo sin que el negocio configure nada, y
+  // solo cuenta la llave del entorno. Una fila vieja de Ajustes → IA se
+  // ignora: mezclar llaves volvería ambiguo quién paga cada pedido.
+  const cred =
+    organizationId && !saasEnabled()
+      ? await getAiCredentialSecret(organizationId)
+      : null;
   return resolver(cred, envAiProvider());
 }
 
 export async function estadoIaDe(organizationId: string): Promise<EstadoIa> {
-  const cred = await getAiCredentialPublic(organizationId);
+  const cred = saasEnabled() ? null : await getAiCredentialPublic(organizationId);
   const env = envAiProvider();
   return interpretarCredencial(cred, env ? { last4: last4(env.token) } : null);
 }

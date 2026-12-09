@@ -96,18 +96,10 @@ async function negocio(nombre, email, pn) {
     body: JSON.stringify({ wabaId: `WABA-${pn}`, phoneNumberId: pn, token: `tok-${pn}` }),
   });
   ok(`${nombre}: WhatsApp conectado (wa-mock)`, conn.res.ok, JSON.stringify(conn.json));
-  // saas-03 — En el SaaS la llave de IA del entorno no se presta: cada
-  // negocio pone la suya (aquí, el ai-mock).
-  const ia = await api("/api/settings/ai", {
-    method: "PUT",
-    body: JSON.stringify({
-      provider: "openai_compatible",
-      baseUrl: process.env.OPENROUTER_BASE_URL ?? `${BASE}/api/dev/ai-mock`,
-      model: "mock/saas",
-      token: `tok-ia-${pn}`,
-    }),
-  });
-  ok(`${nombre}: su llave de IA en Ajustes → IA`, ia.res.ok, JSON.stringify(ia.json));
+  // saas-04 — La IA la pone la plataforma (OPENROUTER_* del despliegue): el
+  // negocio no configura nada y Ajustes → IA no existe.
+  const ia = await api("/api/settings/ai");
+  ok(`${nombre}: Ajustes → IA no existe (la IA es de la plataforma)`, ia.res.status === 404, `status ${ia.res.status}`);
   // Encender exige el /health del cerebro sano: se reintenta mientras arranca.
   const encendido = await hasta(async () => {
     const r = await api("/api/agent/profile", { method: "PUT", body: JSON.stringify({ enabled: true }) });

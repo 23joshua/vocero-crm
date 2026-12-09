@@ -33,5 +33,8 @@ export async function POST(req: Request) {
   return Response.json({
     id: "aimock",
     choices: [{ index: 0, message: { role: "assistant", content } }],
+    // saas-04 — Lo que manda OpenRouter, para que la medición de tokens y
+    // costo se pruebe de punta a punta. Valores fijos de prueba.
+    usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120, cost: 0.0005 },
   });
 }

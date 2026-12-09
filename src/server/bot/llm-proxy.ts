@@ -2,6 +2,7 @@ import { apiRoot } from "@/lib/ai/presets";
 import { resolveAiProvider } from "@/lib/ai/provider";
 import { marcarEstadoPorRespuesta } from "@/server/ai/credentials";
 import { contarPedidoIa, verificarLimite } from "@/server/saas/planes";
+import { medirRespuestaIa } from "@/server/ia-plataforma/medida";
 
 /**
  * 036 — El CRM piensa por el cerebro (`POST /api/bot/llm/{ruta}`).
@@ -71,8 +72,9 @@ export async function pensarPorElCerebro(input: {
       signal: controller.signal,
     });
     const cuerpo = await res.text();
-    // saas-03 — Cuenta lo que el proveedor sí contestó.
-    if (res.ok) await contarPedidoIa(input.organizationId);
+    // saas-03 — Cuenta lo que el proveedor sí contestó; saas-04 — con sus
+    // tokens y su costo, que con la IA de la plataforma paga el operador.
+    if (res.ok) await contarPedidoIa(input.organizationId, medirRespuestaIa(cuerpo));
 
     // El estado de la credencial lo dicta quien cobra. El respaldo del
     // entorno no tiene fila que pausar. `.catch`: un fallo al escribir el

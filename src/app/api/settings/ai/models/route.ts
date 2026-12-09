@@ -6,6 +6,8 @@ import {
   llaveParaProbar,
 } from "@/server/ai/settings";
 
+import { sinAjustesIa } from "@/server/ia-plataforma/guardia";
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
  * guardada). Un proveedor que no publica la lista no es un error: se dice
  * (`soportado: false`) y el modelo se escribe a mano.
  */
-export const POST = withAuth(async (session, req: Request) => {
+export const POST = sinAjustesIa(withAuth(async (session, req: Request) => {
   const body = await parseBody(req, aiModelsSchema);
   if (!body.ok) return body.response;
 
@@ -41,4 +43,4 @@ export const POST = withAuth(async (session, req: Request) => {
   const status =
     result.code === "invalid_token" || result.code === "bad_url" ? 422 : 503;
   return apiError(status, result.code, result.message);
-});
+}));
