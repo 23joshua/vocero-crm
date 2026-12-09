@@ -15,23 +15,30 @@ export type Recurso = (typeof RECURSOS)[number];
 export type Limites = Record<Recurso, number | null>;
 export type Uso = Record<Recurso, number>;
 
+/** Textos para el negocio, en portugués (pedido del dueño, saas-05). */
 export const NOMBRE_RECURSO: Record<Recurso, string> = {
-  mensajesMes: "mensajes enviados este mes",
-  usuarios: "usuarios",
-  iaMes: "pedidos de IA este mes",
-  laboratorioMes: "corridas del Laboratorio este mes",
+  mensajesMes: "mensagens enviadas este mês",
+  usuarios: "utilizadores",
+  iaMes: "pedidos de IA este mês",
+  laboratorioMes: "execuções do Laboratório este mês",
 };
 
+/** saas-05 — Precios en USD de un plan; `null` = «por definir». */
+export type Precios = { precoMensalUsd: number | null; precoAnualUsd: number | null };
+
 /**
- * Planes con los que arranca un despliegue nuevo. Valores PROVISIONALES: el
- * super-administrador los cambia en /admin sin deploy.
+ * Planes con los que arranca un despliegue nuevo: los nombres del producto
+ * de la agencia. Límites PROVISIONALES y precios `null` («por definir»): el
+ * super-administrador los pone en /admin sin deploy. Los precios NUNCA se
+ * inventan aquí.
  */
 export const PLANES_INICIALES: ReadonlyArray<
-  { id: string; nombre: string; porDefecto: boolean; orden: number } & Limites
+  { id: string; nombre: string; porDefecto: boolean; orden: number } & Limites & Precios
 > = [
-  { id: "plan_prueba", nombre: "Prueba", porDefecto: true, orden: 1, mensajesMes: 500, usuarios: 2, iaMes: 1000, laboratorioMes: 5 },
-  { id: "plan_basico", nombre: "Básico", porDefecto: false, orden: 2, mensajesMes: 3000, usuarios: 5, iaMes: 6000, laboratorioMes: 20 },
-  { id: "plan_pro", nombre: "Pro", porDefecto: false, orden: 3, mensajesMes: 15000, usuarios: 15, iaMes: 30000, laboratorioMes: 100 },
+  { id: "plan_teste", nombre: "Teste", porDefecto: true, orden: 1, mensajesMes: 300, usuarios: 2, iaMes: 600, laboratorioMes: 3, precoMensalUsd: null, precoAnualUsd: null },
+  { id: "plan_essencial", nombre: "Essencial", porDefecto: false, orden: 2, mensajesMes: 3000, usuarios: 3, iaMes: 6000, laboratorioMes: 20, precoMensalUsd: null, precoAnualUsd: null },
+  { id: "plan_crescimento", nombre: "Crescimento", porDefecto: false, orden: 3, mensajesMes: 10000, usuarios: 8, iaMes: 20000, laboratorioMes: 60, precoMensalUsd: null, precoAnualUsd: null },
+  { id: "plan_escala", nombre: "Escala", porDefecto: false, orden: 4, mensajesMes: 30000, usuarios: 20, iaMes: 60000, laboratorioMes: 200, precoMensalUsd: null, precoAnualUsd: null },
 ];
 
 /** El mes en curso en UTC: 'AAAA-MM'. */
@@ -64,9 +71,9 @@ export function agentePuedeContestar(limites: Limites, uso: Uso): boolean {
 }
 
 export function mensajeDeLimite(recurso: Recurso, tope: number | null): string {
-  return `Tu plan llegó a su límite de ${NOMBRE_RECURSO[recurso]}${
+  return `O seu plano chegou ao limite de ${NOMBRE_RECURSO[recurso]}${
     tope === null ? "" : ` (${tope})`
-  }. Cambia de plan para seguir.`;
+  }. Mude de plano para continuar.`;
 }
 
 /**
@@ -78,5 +85,5 @@ export function avisoDePlan(limites: Limites, uso: Uso): string | null {
   const fuera = agotados(limites, uso).filter((r) => r === "mensajesMes" || r === "iaMes");
   if (!fuera.length) return null;
   const lista = fuera.map((r) => NOMBRE_RECURSO[r]).join(" y ");
-  return `Tu plan llegó a su límite de ${lista}. El agente dejó de contestar: las conversaciones quedan para tu equipo.`;
+  return `O seu plano chegou ao limite de ${lista}. O agente deixou de responder: as conversas ficam para a sua equipa.`;
 }

@@ -17,7 +17,7 @@ export function AvisoPlanBanner({ mensaje }: { mensaje: string | null }) {
       <Gauge className="h-4 w-4 shrink-0" strokeWidth={1.7} />
       <span className="min-w-0 flex-1">{mensaje}</span>
       <Link href="/settings/plan" className="shrink-0 font-medium underline underline-offset-2">
-        Ver mi plan →
+        Ver o meu plano →
       </Link>
     </div>
   );

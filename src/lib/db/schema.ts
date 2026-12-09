@@ -1,10 +1,13 @@
 import {
+  bigint,
   boolean,
   check,
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -1694,6 +1697,18 @@ export const saasPlan = pgTable("saas_plan", {
   /** El plan con el que entra un negocio nuevo. */
   porDefecto: boolean("por_defecto").notNull().default(false),
   orden: integer("orden").notNull().default(0),
+  /**
+   * saas-05 — Precios en USD. `null` = «por definir»: el plan no se puede
+   * comprar hasta que el super-administrador lo ponga en /admin. Nunca se
+   * inventan en el código.
+   */
+  precoMensalUsd: numeric("preco_mensal_usd", { precision: 10, scale: 2 }),
+  precoAnualUsd: numeric("preco_anual_usd", { precision: 10, scale: 2 }),
+  /** saas-05 — El producto de Dodo Payments de cada ciclo. */
+  dodoProdutoMensal: text("dodo_produto_mensal"),
+  dodoProdutoAnual: text("dodo_produto_anual"),
+  /** saas-05 — Un plan inactivo no se ofrece ni se compra (quien ya lo tiene, lo conserva). */
+  activo: boolean("activo").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -1706,6 +1721,13 @@ export const saasSuscripcion = pgTable("saas_suscripcion", {
   planId: text("plan_id")
     .notNull()
     .references(() => saasPlan.id),
+  /**
+   * saas-05 — La suscripción de Dodo que sostiene este plan, o null si lo
+   * puso el super-administrador. Solo la cancelación de ESTA suscripción
+   * devuelve el negocio al plan por defecto: la de una suscripción vieja
+   * (tras cambiar de plan) no le quita el plan nuevo.
+   */
+  dodoSuscripcionId: text("dodo_suscripcion_id"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -1723,7 +1745,75 @@ export const saasUso = pgTable(
     periodo: text("periodo").notNull(),
     mensajes: integer("mensajes").notNull().default(0),
     ia: integer("ia").notNull().default(0),
+    /** saas-05 — Tokens de IA del mes, cuando el proveedor los informa. */
+    tokensIa: bigint("tokens_ia", { mode: "number" }).notNull().default(0),
+    /** saas-05 — Costo de IA del mes en micro-dólares (1 USD = 1 000 000). */
+    custoIaUsdMicros: bigint("custo_ia_usd_micros", { mode: "number" }).notNull().default(0),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("saas_uso_org_periodo_uq").on(t.organizationId, t.periodo)]
+);
+
+/* ============================================================
+ * saas-05 — Cobro con Dodo Payments (conector opcional: SAAS=on +
+ * DODO_API_KEY + DODO_WEBHOOK_SECRET). Las tablas existen igual apagado.
+ * ============================================================ */
+
+/**
+ * Cada suscripción de Dodo de un negocio, con su estado y su periodo. La
+ * llave es el `subscription_id` de Dodo. Se escribe solo desde el webhook.
+ */
+export const billingSuscripcion = pgTable(
+  "billing_suscripcion",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** test_mode | live_mode: una suscripción de pruebas nunca se mezcla con una real. */
+    entorno: text("entorno").notNull(),
+    planId: text("plan_id").references(() => saasPlan.id),
+    ciclo: text("ciclo", { enum: ["mensal", "anual"] }),
+    /** El estado tal como lo dice Dodo (active, on_hold, cancelled, expired…). */
+    estado: text("estado").notNull(),
+    clienteId: text("cliente_id"),
+    produtoId: text("produto_id"),
+    /** Hasta cuándo está pagado (la próxima renovación). */
+    periodoFin: timestamp("periodo_fin"),
+    /** Instante del último evento aplicado: uno más viejo no pisa el estado. */
+    ultimoEventoAt: timestamp("ultimo_evento_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("billing_suscripcion_org_idx").on(t.organizationId)]
+);
+
+/**
+ * Idempotencia del webhook de Dodo: un `webhook-id` se procesa una sola vez
+ * por entorno. No guarda el cuerpo (trae datos del cliente): solo su huella.
+ */
+export const billingWebhookEvento = pgTable(
+  "billing_webhook_evento",
+  {
+    entorno: text("entorno").notNull(),
+    webhookId: text("webhook_id").notNull(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    tipo: text("tipo").notNull(),
+    estado: text("estado", { enum: ["procesando", "procesado", "fallido"] }).notNull(),
+    intentos: integer("intentos").notNull().default(1),
+    /** Qué se hizo: activar, restringir, registrar, ignorar. */
+    accion: text("accion"),
+    huella: text("huella").notNull(),
+    /** El mensaje de la excepción, recortado. Nunca el cuerpo. */
+    ultimoError: text("ultimo_error"),
+    recibidoAt: timestamp("recibido_at").notNull().defaultNow(),
+    procesadoAt: timestamp("procesado_at"),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.entorno, t.webhookId] }),
+    index("billing_webhook_evento_org_idx").on(t.organizationId),
+  ]
 );

@@ -188,7 +188,15 @@ describe("guardarraíl: ninguna ruta de webhook procesa por su cuenta", () => {
   }
 
   it("las cuatro pasan por recibirEvento y ninguna usa after() directo", () => {
-    const archivos = rutas(join(process.cwd(), "src", "app", "api", "webhooks"));
+    // saas-05 — El webhook de Dodo Payments no trae mensajes: se procesa en la
+    // misma petición, idempotente por webhook-id, y responde no-2xx si falla
+    // para que Dodo lo reenvíe (src/server/billing/webhook.ts). Tampoco usa
+    // after(): eso se comprueba aparte.
+    const todas = rutas(join(process.cwd(), "src", "app", "api", "webhooks"));
+    const dodo = todas.filter((f) => /[\\/]webhooks[\\/]dodo[\\/]/.test(f));
+    expect(dodo).toHaveLength(1);
+    for (const f of dodo) expect(readFileSync(f, "utf8"), f).not.toMatch(/\bafter\(/);
+    const archivos = todas.filter((f) => !dodo.includes(f));
     expect(archivos.length).toBeGreaterThanOrEqual(4);
     for (const f of archivos) {
       const src = readFileSync(f, "utf8");

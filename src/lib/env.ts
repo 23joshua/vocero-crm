@@ -60,6 +60,17 @@ export const envSchema = z.object({
   // saas-03 — Correos de los super-administradores (separados por coma): ven
   // el panel /admin de planes y negocios. Solo con SAAS=on.
   SAAS_ADMINS: z.string().optional(),
+  // saas-05 — Cobro de los planes con Dodo Payments (conector opcional). Solo
+  // con SAAS=on y las dos credenciales; sin ellas, el checkout y el webhook
+  // responden 404 y Ajustes → Plano no ofrece «Assinar». No se validan aquí
+  // a propósito (como BRAIN_HEALTH_URL): un valor mal puesto apaga el
+  // conector, no tumba el CRM (src/server/billing/flag.ts).
+  DODO_API_KEY: z.string().optional(),
+  DODO_WEBHOOK_SECRET: z.string().optional(),
+  // test_mode (por defecto) o live_mode.
+  DODO_ENVIRONMENT: z.string().optional(),
+  // Solo para apuntar al mock en el self-test; en producción, la de Dodo.
+  DODO_BASE_URL: z.string().optional(),
   // 015: bases de los conectores. Solo se sobreescriben para apuntar a los
   // mocks en el self-test; en producción se usan las reales.
   ZOOM_BASE_URL: z.string().url().default("https://api.zoom.us/v2"),

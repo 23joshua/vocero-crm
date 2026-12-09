@@ -9,7 +9,7 @@ export function BarraUso({ etiqueta, usado, tope }: { etiqueta: string; usado: n
       <div className="flex items-baseline justify-between text-[13px]">
         <span className="font-medium">{etiqueta}</span>
         <span className={cn("tabular-nums", lleno ? "font-semibold text-destructive" : "text-muted-foreground")}>
-          {usado} / {tope === null ? "sin límite" : tope}
+          {usado} / {tope === null ? "sem limite" : tope}
         </span>
       </div>
       {tope !== null && (
@@ -24,9 +24,10 @@ export function BarraUso({ etiqueta, usado, tope }: { etiqueta: string; usado: n
   );
 }
 
+/** saas-05 — Textos del plan en portugués (pedido del dueño). */
 export const ETIQUETAS = {
-  mensajesMes: "Mensajes enviados este mes",
-  usuarios: "Usuarios",
-  iaMes: "Pedidos de IA este mes",
-  laboratorioMes: "Corridas del Laboratorio este mes",
+  mensajesMes: "Mensagens enviadas este mês",
+  usuarios: "Utilizadores",
+  iaMes: "Pedidos de IA este mês",
+  laboratorioMes: "Execuções do Laboratório este mês",
 } as const;

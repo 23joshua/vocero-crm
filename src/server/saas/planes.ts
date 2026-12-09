@@ -11,6 +11,7 @@ import {
   mensajeDeLimite,
   periodoDe,
   type Limites,
+  type Precios,
   type Recurso,
   type Uso,
 } from "@/server/saas/limites";
@@ -21,7 +22,30 @@ import { saasEnabled } from "@/server/saas/flag";
  * la instalación de un negocio no tiene planes ni límites.
  */
 
-export type Plan = { id: string; nombre: string; porDefecto: boolean; orden: number } & Limites;
+export type Plan = {
+  id: string;
+  nombre: string;
+  porDefecto: boolean;
+  orden: number;
+  /** saas-05 — Un plan inactivo no se ofrece ni se compra. */
+  activo: boolean;
+  /** saas-05 — Los productos de Dodo de cada ciclo (null = sin producto). */
+  dodoProdutoMensal: string | null;
+  dodoProdutoAnual: string | null;
+} & Limites &
+  Precios;
+
+/** numeric de Postgres → número (o null). Drizzle lo entrega como texto. */
+function aNumero(v: string | null): number | null {
+  if (v === null) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Número → numeric(10,2) para Postgres. */
+function aNumeric(v: number | null): string | null {
+  return v === null ? null : v.toFixed(2);
+}
 
 function aPlan(f: typeof schema.saasPlan.$inferSelect): Plan {
   return {
@@ -29,21 +53,39 @@ function aPlan(f: typeof schema.saasPlan.$inferSelect): Plan {
     nombre: f.nombre,
     porDefecto: f.porDefecto,
     orden: f.orden,
+    activo: f.activo,
     mensajesMes: f.mensajesMes,
     usuarios: f.usuarios,
     iaMes: f.iaMes,
     laboratorioMes: f.laboratorioMes,
+    precoMensalUsd: aNumero(f.precoMensalUsd),
+    precoAnualUsd: aNumero(f.precoAnualUsd),
+    dodoProdutoMensal: f.dodoProdutoMensal,
+    dodoProdutoAnual: f.dodoProdutoAnual,
   };
 }
 
-/** Siembra los planes iniciales si el catálogo está vacío (re-ejecutable). */
+/**
+ * Siembra los planes iniciales si el catálogo está VACÍO (re-ejecutable). Si
+ * ya hay planes —también los de una versión anterior, como `plan_prueba`—
+ * no se vuelve a sembrar: el catálogo es del super-administrador.
+ */
 let sembrado = false;
 export async function asegurarPlanes(): Promise<void> {
   if (sembrado) return;
   const db = getDb();
   const [hay] = await db.select({ n: count() }).from(schema.saasPlan);
   if (!hay?.n) {
-    await db.insert(schema.saasPlan).values([...PLANES_INICIALES]).onConflictDoNothing();
+    await db
+      .insert(schema.saasPlan)
+      .values(
+        PLANES_INICIALES.map((p) => ({
+          ...p,
+          precoMensalUsd: aNumeric(p.precoMensalUsd),
+          precoAnualUsd: aNumeric(p.precoAnualUsd),
+        }))
+      )
+      .onConflictDoNothing();
   }
   sembrado = true;
 }
@@ -109,14 +151,41 @@ export async function usoDe(organizationId: string, ahora = new Date()): Promise
   };
 }
 
-async function sumar(organizationId: string, campo: "mensajes" | "ia"): Promise<void> {
+/** saas-05 — Lo que midió un pedido de IA, si el proveedor lo informó. */
+export type MedidaIa = { tokens?: number; custoUsd?: number | null };
+
+/** Normaliza la medida: enteros no negativos; el costo, en micro-dólares. */
+export function medidaEnEnteros(medida?: MedidaIa): { tokens: number; micros: number } {
+  const tokens =
+    typeof medida?.tokens === "number" && Number.isFinite(medida.tokens) && medida.tokens > 0
+      ? Math.round(medida.tokens)
+      : 0;
+  const custo = medida?.custoUsd;
+  const micros =
+    typeof custo === "number" && Number.isFinite(custo) && custo > 0 ? Math.round(custo * 1_000_000) : 0;
+  return { tokens, micros };
+}
+
+async function sumar(organizationId: string, campo: "mensajes" | "ia", medida?: MedidaIa): Promise<void> {
   const columna = schema.saasUso[campo];
+  const { tokens, micros } = campo === "ia" ? medidaEnEnteros(medida) : { tokens: 0, micros: 0 };
   await getDb()
     .insert(schema.saasUso)
-    .values({ organizationId, periodo: periodoDe(new Date()), [campo]: 1 })
+    .values({
+      organizationId,
+      periodo: periodoDe(new Date()),
+      [campo]: 1,
+      tokensIa: tokens,
+      custoIaUsdMicros: micros,
+    })
     .onConflictDoUpdate({
       target: [schema.saasUso.organizationId, schema.saasUso.periodo],
-      set: { [campo]: sql`${columna} + 1`, updatedAt: new Date() },
+      set: {
+        [campo]: sql`${columna} + 1`,
+        ...(tokens ? { tokensIa: sql`${schema.saasUso.tokensIa} + ${tokens}` } : {}),
+        ...(micros ? { custoIaUsdMicros: sql`${schema.saasUso.custoIaUsdMicros} + ${micros}` } : {}),
+        updatedAt: new Date(),
+      },
     });
 }
 
@@ -131,9 +200,13 @@ export async function contarMensaje(organizationId: string): Promise<void> {
   );
 }
 
-export async function contarPedidoIa(organizationId: string): Promise<void> {
+/**
+ * Cuenta un pedido de IA y, si vienen, sus tokens y su costo en USD (saas-05:
+ * se guardan en micro-dólares). Nunca lanza.
+ */
+export async function contarPedidoIa(organizationId: string, medida?: MedidaIa): Promise<void> {
   if (!saasEnabled()) return;
-  await sumar(organizationId, "ia").catch((e) =>
+  await sumar(organizationId, "ia", medida).catch((e) =>
     console.error("[saas] no se pudo contar el pedido de IA:", e)
   );
 }
@@ -163,11 +236,25 @@ export async function estadoDelPlan(organizationId: string): Promise<EstadoPlan>
   return { plan, uso, agotados: agotados(plan, uso) };
 }
 
-export async function actualizarPlan(id: string, cambios: Partial<Limites> & { nombre?: string }) {
+export type CambiosPlan = Partial<Limites> &
+  Partial<Precios> & {
+    nombre?: string;
+    activo?: boolean;
+    dodoProdutoMensal?: string | null;
+    dodoProdutoAnual?: string | null;
+  };
+
+export async function actualizarPlan(id: string, cambios: CambiosPlan) {
   await asegurarPlanes();
   const set: Record<string, unknown> = { updatedAt: new Date() };
   for (const r of RECURSOS) if (r in cambios) set[r] = cambios[r];
   if (cambios.nombre) set.nombre = cambios.nombre;
+  if (cambios.activo !== undefined) set.activo = cambios.activo;
+  if (cambios.precoMensalUsd !== undefined) set.precoMensalUsd = aNumeric(cambios.precoMensalUsd);
+  if (cambios.precoAnualUsd !== undefined) set.precoAnualUsd = aNumeric(cambios.precoAnualUsd);
+  // Un producto vacío es «sin producto»: el plan deja de poder comprarse en ese ciclo.
+  if (cambios.dodoProdutoMensal !== undefined) set.dodoProdutoMensal = cambios.dodoProdutoMensal || null;
+  if (cambios.dodoProdutoAnual !== undefined) set.dodoProdutoAnual = cambios.dodoProdutoAnual || null;
   const filas = await getDb()
     .update(schema.saasPlan)
     .set(set)
@@ -176,15 +263,20 @@ export async function actualizarPlan(id: string, cambios: Partial<Limites> & { n
   return filas[0] ? aPlan(filas[0]) : null;
 }
 
+/**
+ * Pone un plan a mano (super-administrador). Desliga la suscripción de Dodo:
+ * desde ahora el plan es decisión del admin, y un evento posterior de esa
+ * suscripción no lo pisa al restringir.
+ */
 export async function asignarPlan(organizationId: string, planId: string): Promise<boolean> {
   const planes = await listarPlanes();
   if (!planes.some((p) => p.id === planId)) return false;
   await getDb()
     .insert(schema.saasSuscripcion)
-    .values({ organizationId, planId })
+    .values({ organizationId, planId, dodoSuscripcionId: null })
     .onConflictDoUpdate({
       target: schema.saasSuscripcion.organizationId,
-      set: { planId, updatedAt: new Date() },
+      set: { planId, dodoSuscripcionId: null, updatedAt: new Date() },
     });
   return true;
 }
