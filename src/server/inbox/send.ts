@@ -54,6 +54,7 @@ import {
   uploadGraphMedia,
   validateOutgoing,
 } from "@/server/whatsapp/media";
+import { contarMensaje } from "@/server/saas/planes";
 
 /** Error tipado del envío; `code` mapea a HTTP en la capa de API. */
 export class SendError extends Error {
@@ -445,6 +446,9 @@ async function persistOutbound(input: {
     })
     .returning();
   const message = inserted[0]!;
+
+  // saas-03 — El uso del mes (no-op sin SAAS). Lo fallido no gastó nada.
+  if (input.status !== "failed") await contarMensaje(input.organizationId);
 
   await db
     .update(schema.conversation)

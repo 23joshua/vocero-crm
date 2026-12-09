@@ -5,6 +5,7 @@ import { getAuth, runInternalSignup } from "@/lib/auth";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
 import { scoped } from "@/lib/db/tenant";
+import { verificarLimite } from "@/server/saas/planes";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,9 @@ export const POST = withAuth(async (session, req: Request) => {
   }
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
+  // saas-03 — Usuarios del plan (no-op sin SAAS).
+  const limite = await verificarLimite(session.organizationId, "usuarios");
+  if (!limite.ok) return apiError(409, "limite_plano", limite.mensaje);
 
   const auth = getAuth();
   let newUserId: string;

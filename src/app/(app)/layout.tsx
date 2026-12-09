@@ -13,6 +13,8 @@ import { navKicker } from "@/lib/channels";
 import { avisoIaDe } from "@/server/ai/aviso";
 import { AvisoIaBanner } from "@/components/avisos/aviso-ia";
 import { avisoEsperandoDeCookie, ESPERANDO_COOKIE } from "@/lib/esperando";
+import { AvisoPlanBanner } from "@/components/avisos/aviso-plan";
+import { avisoPlanDe } from "@/server/saas/aviso";
 
 export default async function AppLayout({
   children,
@@ -27,6 +29,8 @@ export default async function AppLayout({
   // bot roto. Se resuelve en el servidor y en el layout para que se vea desde
   // CUALQUIER pantalla, no solo desde el panel de un contacto (#85).
   const aviso = await avisoIaDe(session.organizationId);
+  // saas-03 — El plan agotado se ve desde cualquier pantalla (null sin SAAS).
+  const avisoPlan = await avisoPlanDe(session.organizationId);
   // 077 — Qué ve esta persona de «Esperando» (cintillo, aviso, sonido) se
   // resuelve aquí para que el primer pintado ya lo sepa. Vive en su cookie,
   // como la apariencia; sin ella, lo de siempre: cintillo y aviso con sonido.
@@ -47,7 +51,12 @@ export default async function AppLayout({
       // cliente: no puede —ni debe— leer variables de entorno.
       agenda={agendaEnabled()}
       kicker={navKicker([...enabledChannels()])}
-      aviso={<AvisoIaBanner aviso={aviso} />}
+      aviso={
+        <>
+          <AvisoIaBanner aviso={aviso} />
+          <AvisoPlanBanner mensaje={avisoPlan} />
+        </>
+      }
       esperando={{ userId: session.userId, ...avisoEsperando }}
     >
       {/* 073 — La sesión la renueva el navegador: ver `leerSesion`. */}

@@ -1672,3 +1672,58 @@ export const messageReaction = pgTable(
     index("message_reaction_conv_idx").on(t.organizationId, t.conversationId),
   ]
 );
+
+/* ============================================================
+ * saas-03 — Planes, plan de cada negocio y uso del mes (solo con SAAS=on).
+ * Del fork 23joshua/vocero-crm; el proyecto original no las usa. Las tablas
+ * existen igual con la bandera apagada (patrón de los módulos opcionales).
+ * ============================================================ */
+
+/**
+ * Catálogo GLOBAL de planes, no de un negocio: por eso no lleva
+ * `organization_id` (como `user`). Lo edita el super-administrador.
+ * Un límite `null` es «sin límite».
+ */
+export const saasPlan = pgTable("saas_plan", {
+  id: text("id").primaryKey(),
+  nombre: text("nombre").notNull(),
+  mensajesMes: integer("mensajes_mes"),
+  usuarios: integer("usuarios"),
+  iaMes: integer("ia_mes"),
+  laboratorioMes: integer("laboratorio_mes"),
+  /** El plan con el que entra un negocio nuevo. */
+  porDefecto: boolean("por_defecto").notNull().default(false),
+  orden: integer("orden").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** El plan de cada negocio. Sin fila, rige el plan por defecto. */
+export const saasSuscripcion = pgTable("saas_suscripcion", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  planId: text("plan_id")
+    .notNull()
+    .references(() => saasPlan.id),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Contadores del mes (UTC, `periodo` = 'AAAA-MM'). Solo lo que no se puede
+ * contar de otra tabla sin recorrerla entera: mensajes salientes y pedidos
+ * de IA. Usuarios y corridas del Laboratorio se cuentan de sus tablas.
+ */
+export const saasUso = pgTable(
+  "saas_uso",
+  {
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    periodo: text("periodo").notNull(),
+    mensajes: integer("mensajes").notNull().default(0),
+    ia: integer("ia").notNull().default(0),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("saas_uso_org_periodo_uq").on(t.organizationId, t.periodo)]
+);

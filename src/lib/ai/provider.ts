@@ -1,4 +1,5 @@
 import { isAiConfiguredByEnv } from "@/lib/env";
+import { saasEnabled } from "@/server/saas/flag";
 import { last4, OPENROUTER_BASE_URL } from "@/lib/ai/presets";
 import {
   getAiCredentialPublic,
@@ -54,6 +55,9 @@ export type AiResolution =
  * Los strings vacíos cuentan como ausentes, como en `getEnv()`.
  */
 export function envAiProvider(): AiProvider | null {
+  // saas-03 — En el SaaS cada negocio pone SU llave (decisión del dueño): la
+  // del entorno es del operador y no se presta a nadie.
+  if (saasEnabled()) return null;
   if (!isAiConfiguredByEnv()) return null;
   const model = leer("OPENROUTER_MODEL") ?? "";
   return {

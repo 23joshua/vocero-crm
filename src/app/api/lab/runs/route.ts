@@ -5,6 +5,7 @@ import { scoped } from "@/lib/db/tenant";
 import { isAiConfiguredFor } from "@/lib/ai/provider";
 import { leerConfigDespacho } from "@/server/brains/config";
 import { RunConflictError, startRun } from "@/server/lab/runner";
+import { verificarLimite } from "@/server/saas/planes";
 
 export const dynamic = "force-dynamic";
 
@@ -59,6 +60,9 @@ export const POST = withAuth(async (session) => {
       "Configura tu proveedor de IA en Ajustes → IA para correr el Laboratorio"
     );
   }
+  // saas-03 — Corridas del mes del plan (no-op sin SAAS).
+  const limite = await verificarLimite(session.organizationId, "laboratorioMes");
+  if (!limite.ok) return apiError(409, "limite_plano", limite.mensaje);
   try {
     const runId = await startRun(session.organizationId);
     return Response.json({ runId }, { status: 202 });

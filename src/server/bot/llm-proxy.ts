@@ -1,6 +1,7 @@
 import { apiRoot } from "@/lib/ai/presets";
 import { resolveAiProvider } from "@/lib/ai/provider";
 import { marcarEstadoPorRespuesta } from "@/server/ai/credentials";
+import { contarPedidoIa, verificarLimite } from "@/server/saas/planes";
 
 /**
  * 036 — El CRM piensa por el cerebro (`POST /api/bot/llm/{ruta}`).
@@ -36,6 +37,12 @@ export async function pensarPorElCerebro(input: {
   cuerpoCrudo: string;
   contentType: string | null;
 }): Promise<ResultadoProxy> {
+  // saas-03 — Pedidos de IA del mes agotados: el cerebro recibe un 402 con
+  // motivo, como cuando la llave se queda sin saldo.
+  const limite = await verificarLimite(input.organizationId, "iaMes");
+  if (!limite.ok) {
+    return { ok: false, status: 402, code: "limite_plano", message: limite.mensaje };
+  }
   const r = await resolveAiProvider(input.organizationId);
   if (!r.ok) {
     return {
@@ -64,6 +71,8 @@ export async function pensarPorElCerebro(input: {
       signal: controller.signal,
     });
     const cuerpo = await res.text();
+    // saas-03 — Cuenta lo que el proveedor sí contestó.
+    if (res.ok) await contarPedidoIa(input.organizationId);
 
     // El estado de la credencial lo dicta quien cobra. El respaldo del
     // entorno no tiene fila que pausar. `.catch`: un fallo al escribir el

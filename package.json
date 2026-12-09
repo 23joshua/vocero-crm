@@ -34,6 +34,7 @@
     "test:e2e:buscar-mensajes": "node --env-file=.env scripts/e2e-buscar-mensajes.mjs",
     "test:e2e:saas-base": "node --env-file=.env scripts/e2e-saas-base.mjs",
     "test:e2e:saas-brains": "node --env-file=.env scripts/e2e-saas-brains.mjs",
+    "test:e2e:saas-planes": "node --env-file=.env scripts/e2e-saas-planes.mjs",
     "eval:silencios": "esbuild scripts/eval-silencios.ts --bundle --platform=node --format=esm --outfile=.tmp-eval-silencios.mjs --alias:@=./src --log-level=warning && node --env-file=.env .tmp-eval-silencios.mjs",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",

@@ -106,6 +106,8 @@ export function settingsSections({
   messenger = false,
   tiktok = false,
   api = false,
+  plan = false,
+  admin = false,
 }: {
   agenda?: boolean;
   /** 016 — "Anuncios" existe solo con la bandera ATRIBUCION. */
@@ -118,6 +120,10 @@ export function settingsSections({
   tiktok?: boolean;
   /** 069 — "API" solo con `API_V1=on` y para quien configura. */
   api?: boolean;
+  /** saas-03 — "Plan" solo con `SAAS=on`. */
+  plan?: boolean;
+  /** saas-03 — "Super-admin" solo para los correos de `SAAS_ADMINS`. */
+  admin?: boolean;
 }): SettingsSection[] {
   const canales: SettingsLink[] = [];
   // 023 — "Estado" reúne todos los canales; con WhatsApp solo no aporta nada
@@ -146,6 +152,8 @@ export function settingsSections({
   if (atribucion) negocio.push({ href: "/settings/ads", label: "Anuncios" });
   // 069 — llaves de la API, el MCP y las apps conectadas (claude.ai, ChatGPT…).
   if (api) negocio.push({ href: "/settings/api", label: "API y MCP" });
+  if (plan) negocio.push({ href: "/settings/plan", label: "Plan" });
+  if (admin) negocio.push({ href: "/admin", label: "Super-admin" });
 
   return [
     { title: "Canales", links: canales },

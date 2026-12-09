@@ -4,6 +4,7 @@ import { encolarDespacho, ventanaCoalesceMs, ventanaLargaMs } from "@/server/dis
 import { ventanaParaMensaje } from "@/server/dispatch/ventana";
 import { mostrarEscribiendo } from "@/server/whatsapp/escribiendo";
 import { iniciarWorker, programarTanda } from "@/server/dispatch/worker";
+import { agenteDentroDelPlan } from "@/server/saas/planes";
 
 /**
  * 021 — El enganche de la ingesta: un mensaje entrante real ya está en la
@@ -54,6 +55,11 @@ export async function despacharAlCerebro(
       .where(eq(schema.agentProfile.organizationId, organizationId))
       .limit(1);
     if (!perfil?.enabled) return;
+
+    // saas-03 — Plan agotado (mensajes o IA del mes): no se despacha y la
+    // conversación queda en la bandeja para una persona. No se marca traspaso:
+    // al cambiar de plan, lo siguiente que entre vuelve a ir al agente.
+    if (!(await agenteDentroDelPlan(organizationId))) return;
 
     // 025 — El despacho anota qué entrante lo provoca: es lo que le debe al
     // cerebro, aunque después la conversación tenga una respuesta.

@@ -57,6 +57,9 @@ export const envSchema = z.object({
   // cada organización (src/server/brains/credencial.ts). Mínimo 32
   // caracteres; más corto cuenta como ausente. Solo se usa con SAAS=on.
   BRAIN_DEPLOYMENT_SECRET: z.string().optional(),
+  // saas-03 — Correos de los super-administradores (separados por coma): ven
+  // el panel /admin de planes y negocios. Solo con SAAS=on.
+  SAAS_ADMINS: z.string().optional(),
   // 015: bases de los conectores. Solo se sobreescriben para apuntar a los
   // mocks en el self-test; en producción se usan las reales.
   ZOOM_BASE_URL: z.string().url().default("https://api.zoom.us/v2"),
