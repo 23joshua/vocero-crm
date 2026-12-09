@@ -180,6 +180,19 @@ try {
     (await ctx(A.orgId, credencial(A.orgId), rB?.conversation_id)).status === 404);
   ok("sin cabecera de organización: 401",
     (await ctx(null, credencial(A.orgId), rA?.conversation_id)).status === 401);
+
+  console.log("6. Una sola app de Meta: un número es de UNA empresa (saas-06)");
+  const robo = await B.api("/api/settings/whatsapp", {
+    method: "PUT",
+    body: JSON.stringify({ wabaId: `WABA-${A.pn}`, phoneNumberId: A.pn, token: `tok-${A.pn}` }),
+  });
+  ok("B no puede conectar el número de A: 409 numero_en_uso",
+    robo.res.status === 409 && robo.json?.error?.code === "numero_en_uso",
+    `status ${robo.res.status} ${JSON.stringify(robo.json)}`);
+  const [duenoA] = await sql`select organization_id from meta_credentials where phone_number_id = ${A.pn}`;
+  ok("el número de A sigue en A", duenoA?.organization_id === A.orgId);
+  const [conexionB] = await sql`select phone_number_id from meta_credentials where organization_id = ${B.orgId}`;
+  ok("B conserva su propio número", conexionB?.phone_number_id === B.pn);
 } finally {
   await sql.end();
 }

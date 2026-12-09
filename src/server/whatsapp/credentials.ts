@@ -52,6 +52,27 @@ export async function getCredentialsByPhoneNumberId(
 }
 
 /**
+ * saas-06 — ¿Ese número ya lo tiene conectado OTRA organización?
+ *
+ * `phone_number_id` es único en la base (el webhook enruta por él), así que
+ * guardarlo dos veces reventaba con un 500. Con muchas empresas en una sola
+ * app de Meta, eso pasa: se responde 409 con un mensaje claro.
+ *
+ * Llamarlo solo DESPUÉS de que Meta aceptó el token de ese número: así quien
+ * no tiene acceso al número no puede averiguar si es cliente de la plataforma.
+ */
+export async function numeroDeOtraOrganizacion(
+  phoneNumberId: string,
+  organizationId: string
+): Promise<boolean> {
+  const dueno = await getCredentialsByPhoneNumberId(phoneNumberId);
+  return Boolean(dueno && dueno.organizationId !== organizationId);
+}
+
+export const MENSAJE_NUMERO_EN_USO =
+  "Ese número de WhatsApp ya está conectado a otra cuenta. Desconéctalo allí primero, o escríbenos si no reconoces esa cuenta.";
+
+/**
  * La cuenta donde viven las plantillas: la de mensajes si se conoce (065);
  * si no, la de WhatsApp, como antes del split de 2026.
  */

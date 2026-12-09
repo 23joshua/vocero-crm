@@ -28,12 +28,17 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn(),
   webhook: vi.fn(),
   descubrir: vi.fn(),
+  deOtra: vi.fn(async () => false),
 }));
 vi.mock("@/lib/auth/session", async (original) => ({
   ...(await original<typeof import("@/lib/auth/session")>()),
   requireSession: mocks.session,
 }));
-vi.mock("@/server/whatsapp/credentials", () => ({ saveCredentials: mocks.save }));
+vi.mock("@/server/whatsapp/credentials", () => ({
+  saveCredentials: mocks.save,
+  numeroDeOtraOrganizacion: mocks.deOtra,
+  MENSAJE_NUMERO_EN_USO: "número en uso",
+}));
 vi.mock("@/server/whatsapp/connect", () => ({
   registerWebhookForNumber: mocks.webhook,
   descubrirCuentaDeMensajes: mocks.descubrir,
@@ -248,6 +253,16 @@ describe("el alta en el servidor", () => {
     await expect(completarAltaEmbebida(input)).rejects.toMatchObject({ code: "asset_mismatch" });
     respond({ data: [numero("555", { platform_type: "ON_PREMISE" })] });
     await expect(completarAltaEmbebida(input)).rejects.toMatchObject({ code: "migration_required" });
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.webhook).not.toHaveBeenCalled();
+  });
+
+  it("saas-06 — un número de OTRA organización: 409, sin registrar (no cambia su PIN) ni guardar", async () => {
+    mocks.deOtra.mockResolvedValueOnce(true);
+    respond({ data: [numero("555")] });
+    await expect(completarAltaEmbebida(input)).rejects.toMatchObject({ code: "numero_en_uso", status: 409 });
+    expect(mocks.deOtra).toHaveBeenCalledWith("555", "org_1");
+    expect(fetchMock).toHaveBeenCalledTimes(1); // solo phone_numbers: ni /register
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.webhook).not.toHaveBeenCalled();
   });

@@ -48,6 +48,8 @@ vi.mock("@/server/whatsapp/credentials", () => ({
   getCredentialsByOrg: async () => creds.current,
   saveCredentials: save,
   tokenLast4: (t: string) => t.slice(-4),
+  numeroDeOtraOrganizacion: async (pn: string) => pn === "PN-DE-OTRA",
+  MENSAJE_NUMERO_EN_USO: "número en uso",
 }));
 vi.mock("@/server/whatsapp/connect", () => ({
   testConnection: async () => ({
@@ -113,6 +115,14 @@ describe("guardar la conexión registra el webhook", () => {
       messagingAccountId: null,
       webhook: { ok: true, appWithoutWebhook: false },
     });
+  });
+
+  it("saas-06 — un número de otra organización: 409 numero_en_uso, sin guardar ni registrar", async () => {
+    const res = await put({ phoneNumberId: "PN-DE-OTRA" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("numero_en_uso");
+    expect(save).not.toHaveBeenCalled();
+    expect(register).not.toHaveBeenCalled();
   });
 
   it("si Meta rechaza el webhook, la conexión queda guardada y se avisa (200)", async () => {

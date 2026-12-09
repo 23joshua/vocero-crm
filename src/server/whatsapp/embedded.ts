@@ -3,7 +3,11 @@ import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { getEnv } from "@/lib/env";
 import { graphRequest, MetaApiError } from "@/lib/meta/client";
-import { saveCredentials } from "@/server/whatsapp/credentials";
+import {
+  MENSAJE_NUMERO_EN_USO,
+  numeroDeOtraOrganizacion,
+  saveCredentials,
+} from "@/server/whatsapp/credentials";
 import {
   descubrirCuentaDeMensajes,
   registerWebhookForNumber,
@@ -260,6 +264,11 @@ export async function completarAltaEmbebida(input: {
 }): Promise<ResultadoAlta> {
   const token = await canjearCodigo(input.code);
   const numero = await resolverNumero(token, input.wabaId, input.phoneNumberId);
+  // saas-06 — Antes de registrar (que cambia el PIN): el número no se le
+  // quita a otra organización.
+  if (await numeroDeOtraOrganizacion(numero.id, input.organizationId)) {
+    throw new EmbeddedSignupError("numero_en_uso", MENSAJE_NUMERO_EN_USO, 409);
+  }
   const pin = input.pin ?? generarPin();
   const registered = await registrarNumero(token, numero, pin);
 

@@ -3,6 +3,8 @@ import { apiError, parseBody, withAuth } from "@/lib/api";
 import {
   desconectarCanal,
   getCredentialsByOrg,
+  MENSAJE_NUMERO_EN_USO,
+  numeroDeOtraOrganizacion,
   saveCredentials,
   tokenLast4,
 } from "@/server/whatsapp/credentials";
@@ -65,6 +67,9 @@ export const PUT = withAuth(async (session, req: Request) => {
   if (!check.ok) {
     const status = check.code === "meta_unavailable" ? 503 : 422;
     return apiError(status, check.code, check.message);
+  }
+  if (await numeroDeOtraOrganizacion(body.data.phoneNumberId, session.organizationId)) {
+    return apiError(409, "numero_en_uso", MENSAJE_NUMERO_EN_USO);
   }
 
   const messagingAccountId = await resolverCuentaDeMensajes(
