@@ -27,7 +27,6 @@ const REVISADOS = new Set([
   "src/app/api/admin/negocios/[id]/route.ts|organization",
   "src/app/api/bot/reset/route.ts|conversation",
   "src/app/api/lab/runs/[id]/route.ts|agentTestCase",
-  "src/instrumentation-node.ts|agentTestRun",
   "src/server/agenda/service.ts|booking",
   "src/server/api-v1/handler.ts|apiKey",
   "src/server/api-v1/llaves.ts|apiKey",
@@ -38,6 +37,10 @@ const REVISADOS = new Set([
   "src/server/bot/auth.ts|organization",
   "src/server/bot/ficha.ts|contact",
   "src/server/brains/puerta.ts|organization",
+  // saas-08: barrido de eventos viejos del bus entre réplicas (todos los negocios).
+  "src/server/events/bus.ts|busEvento",
+  // saas-08: tabla global de límites de pedidos (llaves de IP/llave/negocio).
+  "src/server/replicas/limite.ts|limitePedido",
   "src/server/dispatch/estado.ts|dispatch",
   "src/server/dispatch/outbox.ts|dispatch",
   "src/server/doctor/checks.ts|organization",

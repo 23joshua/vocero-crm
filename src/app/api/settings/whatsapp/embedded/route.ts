@@ -2,7 +2,7 @@ import { z } from "zod";
 import { apiError, parseBody, withAuth } from "@/lib/api";
 import { canConfigure } from "@/lib/auth/roles";
 import { getEnv } from "@/lib/env";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import {
   completarAltaEmbebida,
   EmbeddedSignupError,
@@ -57,10 +57,10 @@ export const POST = withAuth(async (session, req: Request) => {
   }
   if (!mismoOrigen(req)) return apiError(403, "invalid_origin", "Origen no autorizado.");
   if (
-    !checkRateLimit(`embedded:${session.organizationId}:${session.userId}`, {
+    !(await limitar(`embedded:${session.organizationId}:${session.userId}`, {
       max: 10,
       windowMs: 60_000,
-    }).allowed
+    })).allowed
   ) {
     return apiError(429, "rate_limit", "Espera un minuto antes de volver a intentarlo.");
   }

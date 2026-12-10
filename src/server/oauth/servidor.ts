@@ -18,7 +18,7 @@ import {
   type OAuthScope,
 } from "./nucleo";
 import { DocumentoClienteInvalido, documentoDeCliente, enCache, esClienteUrl, idLocalDeClienteUrl } from "./cliente-por-url";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 
 /** Descargas de documentos de cliente por hora y negocio (cada app nueva gasta una cada 5 min). */
 const DESCARGAS_CIMD_POR_HORA = 30;
@@ -72,7 +72,7 @@ export async function clienteDesdeUrl(organizationId: string, url: string) {
   // Cada URL nueva es una descarga hacia afuera: un tope por negocio evita que
   // la pantalla de autorizar sirva para pedirle páginas a terceros en bucle.
   if (!enCache(url)) {
-    const limite = checkRateLimit(`oauth_cimd:${organizationId}`, { windowMs: 3_600_000, max: DESCARGAS_CIMD_POR_HORA });
+    const limite = await limitar(`oauth_cimd:${organizationId}`, { windowMs: 3_600_000, max: DESCARGAS_CIMD_POR_HORA });
     if (!limite.allowed) throw new DocumentoClienteInvalido("Demasiadas apps nuevas en este negocio; espera una hora");
   }
   const doc = await documentoDeCliente(url);

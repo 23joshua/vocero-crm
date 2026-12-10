@@ -12,6 +12,7 @@ import { computeScore, judgeCase } from "@/server/lab/judge";
 import { PERSONAS, type Persona } from "@/server/lab/personas";
 import { rolDe } from "@/lib/agent-roles";
 import { esperarCalma } from "@/server/lab/cierre-de-turno";
+import { iniciarLatido } from "@/server/lab/latido";
 
 /**
  * Runner del Laboratorio (FR-030/FR-034): corrida en segundo plano DENTRO del
@@ -48,7 +49,8 @@ export async function startRun(organizationId: string): Promise<string> {
   try {
     const inserted = await db
       .insert(schema.agentTestRun)
-      .values({ id: newId("testRun"), organizationId, status: "running" })
+      // saas-08 (B4) — Nace latiendo: el barrido de huérfanas cuenta desde aquí.
+      .values({ id: newId("testRun"), organizationId, status: "running", latidoAt: new Date() })
       .returning();
     runId = inserted[0]!.id;
   } catch (err) {
@@ -97,16 +99,24 @@ async function executeRun(
   runId: string,
   organizationId: string
 ): Promise<void> {
-  const timeout = new Promise<never>((_, reject) =>
-    setTimeout(
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
       () => reject(new Error("timeout de 10 minutos superado")),
       RUN_TIMEOUT_MS
-    )
-  );
+    );
+  });
+  // saas-08 (B4) — Mientras esta réplica la ejecuta, la corrida late; así
+  // otra réplica que arranque no la da por huérfana. Se detiene pase lo que
+  // pase (éxito, falla o excepción): sin temporizadores sueltos.
+  const detenerLatido = iniciarLatido(runId, organizationId);
   try {
     await Promise.race([runAllCases(runId, organizationId), timeout]);
   } catch (err) {
     await failRun(runId, organizationId, String(err));
+  } finally {
+    detenerLatido();
+    clearTimeout(timer);
   }
 }
 
@@ -222,7 +232,7 @@ async function runAllCases(
       error: fallas.length ? fallas.join(" · ") : null,
       finishedAt: new Date(),
     })
-    .where(eq(schema.agentTestRun.id, runId));
+    .where(scoped(schema.agentTestRun.organizationId, organizationId, eq(schema.agentTestRun.id, runId)));
   publishProgress(organizationId, runId, "done", done, total, score);
 }
 
@@ -546,7 +556,7 @@ async function failRun(
   await db
     .update(schema.agentTestRun)
     .set({ status: "failed", error, finishedAt: new Date() })
-    .where(eq(schema.agentTestRun.id, runId));
+    .where(scoped(schema.agentTestRun.organizationId, organizationId, eq(schema.agentTestRun.id, runId)));
   publishProgress(organizationId, runId, "failed", 0, PERSONAS.length);
 }
 

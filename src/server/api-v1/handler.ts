@@ -2,7 +2,8 @@ import { eq, sql } from "drizzle-orm";
 import { apiError } from "@/lib/api";
 import type { SessionContext } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
-import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { resolveInstanceOrg } from "@/server/bot/auth";
 import { saasEnabled } from "@/server/saas/flag";
 import { accesoPorValor, registrarUsoGrant } from "@/server/oauth/servidor";
@@ -116,7 +117,7 @@ export async function autenticarLlave(
   }
   const llave = await credencialPorValor(valor);
   if (!llave) {
-    const fallos = checkRateLimit(`api_v1_fail:${clientIp(req.headers)}`, { windowMs: 60_000, max: FALLOS_POR_MINUTO });
+    const fallos = await limitar(`api_v1_fail:${clientIp(req.headers)}`, { windowMs: 60_000, max: FALLOS_POR_MINUTO });
     if (!fallos.allowed) return limitado();
     return apiError(401, "invalid_key", "Llave o token inválido, caducado o revocado");
   }
@@ -192,10 +193,10 @@ export function withApiKey<Args extends unknown[]>(
     if (auth instanceof Response) return auth;
     const { ctx, llave } = auth;
 
-    const general = checkRateLimit(`api_v1:${llave.id}`, { windowMs: 60_000, max: LIMITE_POR_MINUTO });
+    const general = await limitar(`api_v1:${llave.id}`, { windowMs: 60_000, max: LIMITE_POR_MINUTO });
     if (!general.allowed) return limitado();
     if (requerido === "send") {
-      const envios = checkRateLimit(`api_v1_send:${llave.id}`, { windowMs: 60_000, max: LIMITE_ENVIOS_POR_MINUTO });
+      const envios = await limitar(`api_v1_send:${llave.id}`, { windowMs: 60_000, max: LIMITE_ENVIOS_POR_MINUTO });
       if (!envios.allowed) return limitado();
     }
 

@@ -1,4 +1,4 @@
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { conCors, errorOAuth, leerFormulario, negocioOAuth, noExiste, preflight } from "@/server/oauth/puerta";
 import { canjearCodigo, clienteDe, refrescar } from "@/server/oauth/servidor";
 
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
 
   const cliente = await clienteDe(negocio.id, f.client_id);
   if (!cliente) return errorOAuth(401, "invalid_client", "client_id desconocido en este negocio");
-  const limite = checkRateLimit(`oauth_token:${cliente.id}`, { windowMs: 60_000, max: 30 });
+  const limite = await limitar(`oauth_token:${cliente.id}`, { windowMs: 60_000, max: 30 });
   if (!limite.allowed) return errorOAuth(429, "slow_down", "Demasiadas peticiones de token; espera un minuto");
 
   let r: Awaited<ReturnType<typeof canjearCodigo>>;

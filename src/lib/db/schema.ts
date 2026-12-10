@@ -832,6 +832,12 @@ export const agentTestRun = pgTable(
     error: text("error"),
     startedAt: timestamp("started_at").notNull().defaultNow(),
     finishedAt: timestamp("finished_at"),
+    /**
+     * saas-08 (B4) — Último latido del proceso que ejecuta la corrida. Con
+     * varias réplicas, una corrida «running» sin latido reciente es huérfana
+     * (su réplica murió); una con latido es de OTRA réplica viva y no se toca.
+     */
+    latidoAt: timestamp("latido_at"),
   },
   (t) => [
     // Lock de concurrencia en BD: máximo 1 corrida activa por organización.
@@ -1815,5 +1821,47 @@ export const billingWebhookEvento = pgTable(
   (t) => [
     primaryKey({ columns: [t.entorno, t.webhookId] }),
     index("billing_webhook_evento_org_idx").on(t.organizationId),
+  ]
+);
+
+/* ============================================================
+ * saas-08 (B4) — Varias réplicas de la app sobre la misma base
+ * ============================================================ */
+
+/**
+ * Eventos del tiempo real que no caben en un NOTIFY (límite ~8 KB de
+ * Postgres): se guardan aquí y el NOTIFY lleva solo el id. Viven minutos;
+ * un barrido los borra. Solo con `MULTI_REPLICA=on`.
+ */
+export const busEvento = pgTable(
+  "bus_evento",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    payload: jsonb("payload").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("bus_evento_created_idx").on(t.createdAt)]
+);
+
+/**
+ * Contador de límites de pedidos compartido entre réplicas (ventana fija):
+ * una fila por llave y ventana. Global a propósito: las llaves son de IP, de
+ * llave de API o de organización, no datos de un negocio. Solo con
+ * `MULTI_REPLICA=on`; sin ella, el contador vive en memoria como siempre.
+ */
+export const limitePedido = pgTable(
+  "limite_pedido",
+  {
+    clave: text("clave").notNull(),
+    ventanaInicio: timestamp("ventana_inicio").notNull(),
+    n: integer("n").notNull().default(0),
+    expiraAt: timestamp("expira_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.clave, t.ventanaInicio] }),
+    index("limite_pedido_expira_idx").on(t.expiraAt),
   ]
 );

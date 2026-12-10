@@ -246,6 +246,13 @@
       "when": 1796817994783,
       "tag": "0034_saas_pagos_dodo",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796823580410,
+      "tag": "0035_saas_multi_replica",
+      "breakpoints": true
     }
   ]
 }

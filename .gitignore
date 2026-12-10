@@ -13,6 +13,7 @@
 # --- Dependencias / build (cuando el starter ya tenga app encima) ---
 node_modules/
 .next/
+.next-*/
 out/
 dist/
 build/

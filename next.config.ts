@@ -8,6 +8,9 @@ const { version } = JSON.parse(
 ) as { version: string };
 
 const nextConfig: NextConfig = {
+  // saas-08 — El e2e de varias réplicas levanta dos `next dev` en la misma
+  // carpeta: cada uno necesita su propio directorio de build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // standalone es para la imagen Docker (Linux). En Windows el trazado crea
   // symlinks que requieren permisos elevados, así que ahí se omite.
   output: process.platform === "win32" ? undefined : "standalone",

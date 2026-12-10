@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { apiError, parseBody } from "@/lib/api";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { GUIA_DEL_PAR } from "@/server/onboarding/guide";
 import { MAX_HISTORIAL, MAX_TEXTO, MAX_TURNOS, simular } from "@/server/lab/simular";
 import { conSesion } from "./compartido";
@@ -38,7 +38,7 @@ export const POST = conSesion(async (session, req: Request) => {
   const body = await parseBody(req, cuerpo);
   if (!body.ok) return body.response;
 
-  const limite = checkRateLimit(`api_v1_simulate:${session.organizationId}`, {
+  const limite = await limitar(`api_v1_simulate:${session.organizationId}`, {
     windowMs: 60_000,
     max: SIMULACIONES_POR_MINUTO,
   });

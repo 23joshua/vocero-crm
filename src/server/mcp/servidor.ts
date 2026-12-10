@@ -12,7 +12,7 @@
  * una cookie de sesión no sirve en esta puerta.
  */
 import { apiError } from "@/lib/api";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { autenticarLlave, LIMITE_POR_MINUTO, limitado } from "@/server/api-v1/handler";
 import { urlMetadatosRecurso } from "@/server/oauth/nucleo";
 import { CORS, origenInstancia } from "@/server/oauth/puerta";
@@ -211,7 +211,7 @@ export async function responderMcp(req: Request): Promise<Response> {
   // tools/call ya cuenta contra el límite al pasar por la API v1; lo demás
   // (initialize, tools/list…) cuenta aquí para que no sea una puerta libre.
   if (mensajes.some((m) => m.method !== "tools/call" && m.id !== undefined)) {
-    const general = checkRateLimit(`api_v1:${llave.id}`, { windowMs: 60_000, max: LIMITE_POR_MINUTO });
+    const general = await limitar(`api_v1:${llave.id}`, { windowMs: 60_000, max: LIMITE_POR_MINUTO });
     if (!general.allowed) return limitado();
   }
 

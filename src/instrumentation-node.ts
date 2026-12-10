@@ -1,5 +1,3 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "@/lib/db";
 import { mediaDirStatus } from "@/server/media-dir";
 import { leerConfigDespacho } from "@/server/brains/config";
 import { iniciarWorker, tanda } from "@/server/dispatch/worker";
@@ -41,29 +39,18 @@ export async function checkMediaDir(): Promise<void> {
 
 /**
  * Limpieza al arranque (FR-034): corridas del Laboratorio que quedaron
- * "running" tras un reinicio → fallidas. Solo corre en el runtime Node.
+ * "running" sin nadie que las ejecute → fallidas. Solo corre en el runtime
+ * Node.
+ *
+ * saas-08 (B4) — Ya no marca TODAS las `running`: con varias réplicas, eso
+ * mataba las corridas que otra réplica seguía ejecutando. Solo las que llevan
+ * más de 2 min sin latido (`src/server/lab/latido.ts`), al arrancar y cada
+ * minuto (así también se limpian las de una réplica que murió sin reiniciar).
  */
 export async function cleanupOrphanRuns(): Promise<void> {
-  try {
-    const db = getDb();
-    const updated = await db
-      .update(schema.agentTestRun)
-      .set({
-        status: "failed",
-        error: "Interrumpida por un reinicio del servidor",
-        finishedAt: new Date(),
-      })
-      .where(eq(schema.agentTestRun.status, "running"))
-      .returning({ id: schema.agentTestRun.id });
-    if (updated.length > 0) {
-      console.log(
-        `[boot] ${updated.length} corrida(s) del Laboratorio huérfana(s) marcada(s) como fallida(s)`
-      );
-    }
-  } catch (err) {
-    // La BD puede no estar lista aún (migraciones corren antes del server).
-    console.error("[boot] limpieza de corridas huérfanas falló:", err);
-  }
+  const { barrerHuerfanas, iniciarBarridoHuerfanas } = await import("@/server/lab/latido");
+  await barrerHuerfanas();
+  iniciarBarridoHuerfanas();
 }
 
 /**

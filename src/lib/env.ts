@@ -60,6 +60,8 @@ export const envSchema = z.object({
   // saas-03 — Correos de los super-administradores (separados por coma): ven
   // el panel /admin de planes y negocios. Solo con SAAS=on.
   SAAS_ADMINS: z.string().optional(),
+  /** saas-08 — Varias réplicas sobre la misma base (ver src/server/replicas/flag.ts). */
+  MULTI_REPLICA: z.string().optional(),
   // saas-05 — Cobro de los planes con Dodo Payments (conector opcional). Solo
   // con SAAS=on y las dos credenciales; sin ellas, el checkout y el webhook
   // responden 404 y Ajustes → Plano no ofrece «Assinar». No se validan aquí

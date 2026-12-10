@@ -5,6 +5,7 @@ const nano = customAlphabet(alphabet, 20);
 
 const prefixes = {
   organization: "org",
+  busEvento: "bev",
   member: "mem",
   contact: "ct",
   conversation: "cv",

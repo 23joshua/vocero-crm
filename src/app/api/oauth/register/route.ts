@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { redirectRegistrable } from "@/server/oauth/nucleo";
 import { conCors, errorOAuth, ipDe, negocioOAuth, noExiste, preflight } from "@/server/oauth/puerta";
 import { MAX_REDIRECTS, registrarCliente } from "@/server/oauth/servidor";
@@ -26,7 +26,7 @@ const esquema = z.object({
 export async function POST(req: Request) {
   const negocio = await negocioOAuth();
   if (!negocio) return noExiste();
-  const limite = checkRateLimit(`oauth_register:${ipDe(req)}`, { windowMs: 3_600_000, max: REGISTROS_POR_HORA });
+  const limite = await limitar(`oauth_register:${ipDe(req)}`, { windowMs: 3_600_000, max: REGISTROS_POR_HORA });
   if (!limite.allowed) return errorOAuth(429, "slow_down", "Demasiados registros desde esta IP; espera una hora");
 
   let cuerpo: unknown;

@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { apiError } from "@/lib/api";
-import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { limitar } from "@/server/replicas/limite";
 import { renderKb } from "@/server/ai/prompts";
 import { BOT_AUTH_FAILURES, comoCerebroDe } from "@/server/bot/auth";
 import { credencialDelCerebro, leerSecretoDespliegue } from "@/server/brains/credencial";
@@ -52,8 +53,8 @@ async function organizacionPorCabecera(valor: string): Promise<Organizacion | nu
   return org ?? null;
 }
 
-function rechazar(req: Request): Response {
-  const fails = checkRateLimit(`brains-api-fail:${clientIp(req.headers)}`, BOT_AUTH_FAILURES);
+async function rechazar(req: Request): Promise<Response> {
+  const fails = await limitar(`brains-api-fail:${clientIp(req.headers)}`, BOT_AUTH_FAILURES);
   return fails.allowed
     ? apiError(401, "unauthorized", "No autorizado")
     : apiError(429, "rate_limited", "Demasiados intentos fallidos");
