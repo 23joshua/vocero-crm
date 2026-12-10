@@ -41,3 +41,18 @@
   respuestas, una por conversación; el login fallido se cuenta entre
   réplicas. 10/10 con la bandera; sin ella 8/10 (falla el tiempo real y el
   límite), lo que prueba que el guion mide lo que dice.
+
+## Activación en producción (decisión del dueño, 2026-12-10)
+
+En el despliegue del SaaS (Coolify), al pasar a 2+ réplicas:
+
+1. `MULTI_REPLICA=on` en las variables de runtime de todas las réplicas.
+2. Adjuntos compartidos: un volumen común montado en `MEDIA_DIR` en todas las
+   réplicas, o `MEDIA_STORE=bucket`.
+3. El mismo `APP_BASE_URL` (el dominio del balanceador) en todas.
+4. Comprobar con `scripts/e2e-saas-replicas.mjs` contra dos réplicas antes de
+   abrir tráfico.
+
+Con una sola réplica se deja apagada: no aporta nada y suma un NOTIFY por
+evento.
+
